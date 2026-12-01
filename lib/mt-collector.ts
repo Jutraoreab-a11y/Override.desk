@@ -29,7 +29,7 @@ async function rows(uid: string): Promise<Row[]> {
 export async function mtCollectorRoute(req: Req, res: Res): Promise<void> {
   if (req.method !== 'GET') throw new HttpError(405, 'GET attendu');
   const uid = await userFromFdk(req), L = await rows(uid), out: Array<Record<string, unknown>> = [];
-  for (const r of L) { const c = cred(r); if (c && c.active) out.push({ id: r.id, label: c.label, login: c.login, server: c.server, password: c.password }); }
+  for (const r of L) { const c = cred(r); if (c && c.active && c.password) out.push({ id: r.id, label: c.label, login: c.login, server: c.server, password: c.password }); }
   res.setHeader('Cache-Control', 'no-store'); send(res, 200, { accounts: out, interval_s: 60 });
 }
 
@@ -48,10 +48,10 @@ export async function mtManageRoute(req: Req, res: Res): Promise<void> {
     const login = String(b.login || '').trim(), server = String(b.server || '').trim(), password = String(b.password || ''), label = String(b.label || '').trim().slice(0, 60) || login;
     if (!/^\d{3,15}$/.test(login)) throw new HttpError(400, 'Numéro de compte MT5 invalide (chiffres uniquement)');
     if (!server || server.length > 80) throw new HttpError(400, 'Serveur du courtier requis (ex. ICMarketsSC-Live07)');
-    if (!password || password.length > 64) throw new HttpError(400, 'Mot de passe investisseur (lecture seule) requis');
+    if (password.length > 64) throw new HttpError(400, 'Mot de passe investisseur trop long');   /* facultatif : sans mot de passe, le compte est suivi par les EA du copieur (pas par le collecteur Python) */
     const acc = check(await s.from('fomodesk_trading_accounts').upsert({ user_id: uid, platform: 'MT5', login, server, account_type: 'Réel', currency: 'EUR' }, { onConflict: 'user_id,platform,login,server' }).select('id').single()) as { id: string };
-    const enc = encrypt(JSON.stringify({ label, login, server, password, active: true, account_id: acc.id } as Cred));
-    const ex = (await rows(uid)).find(r => { const c = cred(r); return c && c.login === login && c.server === server; });
+    const ex = (await rows(uid)).find(r => { const c = cred(r); return c && c.login === login && c.server === server; }), prev = ex ? cred(ex) : null;
+    const enc = encrypt(JSON.stringify({ ...(prev || {}), label, login, server, password: password || (prev ? prev.password : ''), active: true, account_id: acc.id } as Cred));
     if (ex) check(await s.from('fomodesk_broker_connections').update({ label, credentials_enc: enc }).eq('id', ex.id));
     else check(await s.from('fomodesk_broker_connections').insert({ user_id: uid, broker: 'mt5c', label, credentials_enc: enc, status: 'simulation' }));
     send(res, 200, { ok: true }); return;
