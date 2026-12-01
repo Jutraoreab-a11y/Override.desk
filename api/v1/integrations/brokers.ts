@@ -19,12 +19,12 @@ export default handler(async (req: Req, res: Res) => {
   }
   if (req.method === 'GET' && q(req, 'action') === 'cron') {
     if (!isCron(req)) throw new HttpError(401, 'Tâche planifiée non autorisée');
-    const all = check(await db().from('fomodesk_broker_connections').select('id,user_id,broker,credentials_enc').not('credentials_enc', 'is', null)) as Conn[];
+    const all = check(await db().from('fomodesk_broker_connections').select('id,user_id,broker,credentials_enc').not('credentials_enc', 'is', null).neq('broker', 'mt5c')) as Conn[];   /* mt5c : comptes du collecteur MT5, synchronisés par le script Python */
     send(res, 200, { ok: true, results: await Promise.all(all.map(c => syncConnection(c))) }); return;
   }
   const uid = await requireUser(req), s = db();
   if (req.method === 'GET') {
-    const connections = check(await s.from('fomodesk_broker_connections').select('id,broker,label,status,last_sync_at,last_error,created_at').eq('user_id', uid));
+    const connections = check(await s.from('fomodesk_broker_connections').select('id,broker,label,status,last_sync_at,last_error,created_at').eq('user_id', uid).neq('broker', 'mt5c'));
     const positions = check(await s.from('fomodesk_portfolio_positions').select('*').eq('user_id', uid));
     const cash = check(await s.from('fomodesk_cash_balances').select('*').eq('user_id', uid));
     send(res, 200, { connections, positions, cash }); return;
@@ -42,7 +42,7 @@ export default handler(async (req: Req, res: Res) => {
       send(res, 200, { ok: true, id: row.id, sync: r }); return;
     }
     if (b.action === 'sync') {
-      let sel = s.from('fomodesk_broker_connections').select('id,user_id,broker,credentials_enc').eq('user_id', uid);
+      let sel = s.from('fomodesk_broker_connections').select('id,user_id,broker,credentials_enc').eq('user_id', uid).neq('broker', 'mt5c');
       if (b.id) sel = sel.eq('id', b.id);
       const list = check(await sel) as Conn[];
       send(res, 200, { ok: true, results: await Promise.all(list.filter(c => ADAPTERS[c.broker] && c.credentials_enc).map(c => syncConnection(c))) }); return;

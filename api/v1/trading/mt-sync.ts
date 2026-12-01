@@ -4,6 +4,7 @@ import { handler, header, body, send, HttpError, type Req, type Res } from '../.
 import { db, check } from '../../../lib/supabase.js';
 import { sha256, sameHash } from '../../../lib/crypto.js';
 import { ingestMt } from '../../../lib/sync.js';
+import { userFromFdk } from '../../../lib/mt-collector.js';
 import type { MtSyncPayload } from '../../../types/models.js';
 
 export function validate(p: MtSyncPayload): string | null {
@@ -16,10 +17,17 @@ export function validate(p: MtSyncPayload): string | null {
 }
 export default handler(async (req: Req, res: Res) => {
   if (req.method !== 'POST') throw new HttpError(405, 'POST attendu');
-  const key = header(req, 'x-override-key');
-  if (!key) throw new HttpError(401, 'En-tête X-Override-Key manquant');
+  const key = header(req, 'x-override-key'), auth = header(req, 'authorization');
   const p = body<MtSyncPayload>(req), err = validate(p);
   if (err) throw new HttpError(400, err);
+  /* v8.45 : collecteur Python multi-comptes, authentifié par la clé FOMO.DESK (Bearer fdk_…) */
+  if (!key && auth.startsWith('Bearer fdk_')) {
+    const uid = await userFromFdk(req);
+    const acc = (check(await db().from('fomodesk_trading_accounts').select('id,user_id').eq('user_id', uid).eq('login', String(p.account.login)).eq('platform', p.account.platform)) as Array<{ id: string; user_id: string }>)[0];
+    if (!acc) throw new HttpError(404, 'Compte ' + p.account.login + ' absent de FOMO.DESK : ajoutez-le dans Suivi & placements');
+    const r = await ingestMt(acc.id, acc.user_id, p); send(res, 200, { ok: true, account_id: acc.id, ...r }); return;
+  }
+  if (!key) throw new HttpError(401, 'En-tête X-Override-Key manquant');
   const rows = check(await db().from('fomodesk_trading_accounts').select('id,user_id,webhook_key_hash').eq('login', String(p.account.login)).eq('platform', p.account.platform));
   const acc = (rows as Array<{ id: string; user_id: string; webhook_key_hash: string | null }>).find(r => r.webhook_key_hash && sameHash(r.webhook_key_hash, sha256(key)));
   if (!acc) throw new HttpError(403, 'Clé inconnue pour ce compte');
