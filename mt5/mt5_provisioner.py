@@ -100,6 +100,11 @@ def prepare(a):
             if p.is_dir(): shutil.rmtree(p, ignore_errors=True)
             elif p.exists(): p.unlink()
     m = mt5dir(login)
+    tm = TEMPLATE if WIN else TEMPLATE / MT5_REL
+    try:   # liste des serveurs de courtiers : toujours celle du modèle (un courtier ajouté au modèle sert à tous les comptes)
+        sd = tm / "config/servers.dat"
+        if sd.exists(): (m / "config").mkdir(parents=True, exist_ok=True); shutil.copy2(sd, m / "config/servers.dat")
+    except Exception as e: log(f"{login} : servers.dat non copié ({e})")
     if not WIN:   # dossier commun MetaTrader du préfixe → dossier partagé
         c = r / "drive_c/users" / getpass.getuser() / "AppData/Roaming/MetaQuotes/Terminal/Common"
         if not c.is_symlink():
