@@ -68,8 +68,21 @@ int Http(string method,string path,string body,string &resp){
    char d[],r[]; string rh; resp="";
    if(StringLen(body)>0) StringToCharArray(body,d,0,StringLen(body),CP_UTF8); else ArrayResize(d,0);
    int code=WebRequest(method,API_URL+path,Hdr(),8000,d,r,rh);
-   if(code==-1){ Print("FOMO.DESK : WebRequest refusé (",GetLastError(),"). Ajoutez ",API_URL," dans Outils > Options > Expert Advisors."); return -1; }
+   if(code==-1){ int e=GetLastError(); int b=Bridge(method,path,body,resp); if(b>0) return b;
+      static datetime warned=0; if(TimeLocal()-warned>600){ warned=TimeLocal(); Print("FOMO.DESK : WebRequest refusé (",e,"). Ajoutez ",API_URL," dans Outils > Options > Expert Advisors."); } return -1; }
    resp=CharArrayToString(r,0,WHOLE_ARRAY,CP_UTF8); return code;
+}
+/* v8.49 : terminal hébergé (provisionneur FOMO.DESK sur la même machine) — sans WebRequest, les échanges passent par le dossier commun */
+int Bridge(string method,string path,string body,string &resp){
+   string lg=IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN)); resp="";
+   if(!FileIsExist("fomo_bridge\\host.txt",FILE_COMMON)) return -1;
+   if(method=="GET"){ int h=FileOpen("fomo_bridge\\cfg_"+lg+".json",FILE_READ|FILE_TXT|FILE_ANSI|FILE_COMMON|FILE_SHARE_READ|FILE_SHARE_WRITE,'\t',CP_UTF8);
+      if(h==INVALID_HANDLE) return -1; while(!FileIsEnding(h)) resp+=FileReadString(h); FileClose(h); return StringLen(resp)>2?200:-1; }
+   static int n=0; n++; string f="fomo_bridge\\out_"+lg+"_"+IntegerToString((long)GetTickCount64())+"_"+IntegerToString(n);
+   int h=FileOpen(f+".tmp",FILE_WRITE|FILE_TXT|FILE_ANSI|FILE_COMMON,'\t',CP_UTF8); if(h==INVALID_HANDLE) return -1;
+   FileWriteString(h,method+"\n"+path+"\n"+body); FileClose(h);
+   if(!FileMove(f+".tmp",FILE_COMMON,f+".req",FILE_COMMON|FILE_REWRITE)) return -1;
+   resp="{\"ok\":true,\"bridge\":true}"; return 200;
 }
 string JVal(string j,string k){
    int p=StringFind(j,"\""+k+"\":"); if(p<0) return "";

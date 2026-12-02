@@ -22,7 +22,7 @@ Variables d'environnement :
 Les mots de passe restent chiffrés (AES-256-GCM) dans FOMO.DESK ; ils transitent en HTTPS et ne sont écrits sur le disque
 que le temps de la première connexion (le fichier de démarrage est ensuite purgé du mot de passe).
 """
-import getpass, hashlib, json, os, shutil, signal, subprocess, sys, time, urllib.request
+import getpass, hashlib, json, os, shutil, signal, subprocess, sys, time, urllib.error, urllib.request
 from pathlib import Path
 
 API = os.environ.get("FOMO_API", "https://override-desk.vercel.app").rstrip("/")
@@ -32,15 +32,16 @@ INST = Path(os.environ.get("MT5_INSTANCES", "mt5-instances")).expanduser().resol
 WINE = os.environ.get("WINE", "")
 SYMBOL = os.environ.get("MT5_SYMBOL", "EURUSD")
 WIN = os.name == "nt"
-POLL = 15
+POLL = 5        # cycle du pont EA ↔ FOMO.DESK ; la liste des comptes est relue toutes les 15 s
 MT5_REL = Path("drive_c/Program Files/MetaTrader 5")      # emplacement de MT5 dans un préfixe Wine
 
 def log(*a):
     print(time.strftime("%H:%M:%S"), *a, flush=True)
 
-def http(method, path, data=None, raw=False):
-    req = urllib.request.Request(API + path, method=method, data=None if data is None else json.dumps(data).encode(),
-                                 headers={"Authorization": "Bearer " + TOKEN, "Content-Type": "application/json", "User-Agent": "fomo-provisioner/8.49"})
+def http(method, path, data=None, raw=False, key=None, body=None):
+    if body is None and data is not None: body = json.dumps(data).encode()
+    req = urllib.request.Request(API + path, method=method, data=body,
+                                 headers={"Authorization": "Bearer " + (key or TOKEN), "Content-Type": "application/json", "User-Agent": "fomo-provisioner/8.49"})
     with urllib.request.urlopen(req, timeout=30) as r:
         b = r.read()
         return b if raw else json.loads(b or b"{}")
@@ -52,6 +53,35 @@ def mt5dir(login):        # dossier contenant terminal64.exe
     return root(login) if WIN else root(login) / MT5_REL
 def common_shared():      # dossier commun partagé par tous les terminaux (canal Maître → Esclaves)
     d = INST / "_common"; d.mkdir(parents=True, exist_ok=True); return d
+
+def bridge_dir():
+    """Dossier d'échange EA ↔ provisionneur (dossier commun MetaTrader, sous-dossier Files/fomo_bridge)."""
+    base = Path(os.environ.get("APPDATA", "")) / "MetaQuotes/Terminal/Common" if WIN else common_shared()
+    d = base / "Files/fomo_bridge"; d.mkdir(parents=True, exist_ok=True)
+    (d / "host.txt").write_text("FOMO.DESK provisioner " + API)
+    return d
+
+def bridge(accounts, cfg=True):
+    """Remplace WebRequest pour les terminaux hébergés : réglages du copieur → fichier, envois des EA → FOMO.DESK."""
+    d = bridge_dir(); keys = {str(a["login"]): a["ea_key"] for a in accounts.values()}
+    for login, k in (keys.items() if cfg else []):
+        try:
+            cfg = http("GET", "/api/v1/trading/copy-config?login=" + login, raw=True, key=k)
+            (d / f"cfg_{login}.tmp").write_bytes(cfg); os.replace(d / f"cfg_{login}.tmp", d / f"cfg_{login}.json")
+        except Exception as e:
+            log(f"{login} : réglages du copieur indisponibles ({e})")
+    for f in sorted(d.glob("out_*.req")):
+        login = f.name.split("_")[1]; k = keys.get(login)
+        try:
+            method, path, payload = f.read_text(encoding="utf-8", errors="replace").split("\n", 2)
+            if k and path.startswith("/api/v1/"):
+                http(method, path, raw=True, key=k, body=payload.encode("utf-8") if method != "GET" else None)
+            f.unlink()
+        except urllib.error.HTTPError as e:
+            log(f"{login} : envoi refusé {e.code} ({f.name})"); f.unlink()
+        except Exception as e:
+            if time.time() - f.stat().st_mtime > 3600: f.unlink()
+            else: log(f"{login} : envoi reporté ({e})")
 
 def clone(src, dst):
     """Copie le modèle ; copie instantanée (clonefile / reflink) quand le système le permet."""
@@ -168,27 +198,34 @@ def main():
     statef = INST / "_state.json"
     state = json.loads(statef.read_text()) if statef.exists() else {}    # login -> {fp, id, started}
     log(f"Provisionneur FOMO.DESK prêt — {API} — instances : {INST}")
+    accounts, last = {}, 0.0
     while True:
         reports = []
         try:
-            accounts = {str(a["login"]): a for a in http("GET", "/api/v1/trading/provision").get("accounts", [])}
-            for login in list(state):                      # comptes retirés ou désactivés
-                if login not in accounts:
-                    stop(login); state.pop(login, None)
-            for login, a in accounts.items():
-                s = state.get(login); running = bool(pids(login)); f = fp(a)
-                if s and s["fp"] != f:
-                    log(f"{login} : réglages modifiés, redémarrage"); stop(login); time.sleep(3); running = False; s = None
-                if not running:
-                    if s and time.time() - s["started"] < 90:      # mise à jour MetaTrader en cours : on laisse le temps de relancer
+            if time.time() - last >= 15:
+                last = time.time()
+                accounts = {str(a["login"]): a for a in http("GET", "/api/v1/trading/provision").get("accounts", [])}
+                for login in list(state):                      # comptes retirés ou désactivés
+                    if login not in accounts:
+                        stop(login); state.pop(login, None)
+                for login, a in accounts.items():
+                    s = state.get(login); running = bool(pids(login)); f = fp(a)
+                    if s and s["fp"] != f:
+                        log(f"{login} : réglages modifiés, redémarrage"); stop(login); time.sleep(3); running = False; s = None
+                    if not running:
+                        if s and time.time() - s["started"] < 90:      # mise à jour MetaTrader en cours : on laisse le temps de relancer
+                            reports.append({"id": a["id"], "state": "démarrage"}); continue
+                        start(a); state[login] = {"fp": f, "id": a["id"], "started": time.time()}
                         reports.append({"id": a["id"], "state": "démarrage"}); continue
-                    start(a); s = {"fp": f, "id": a["id"], "started": time.time()}; state[login] = s
-                    reports.append({"id": a["id"], "state": "démarrage"}); continue
-                if time.time() - s["started"] > 120: purge_password(login)
-                j = journal(login)
-                reports.append({"id": a["id"], "state": "erreur" if "refusée" in j or "impossible" in j else "en ligne", "msg": j})
-            statef.write_text(json.dumps(state))
-            if reports: http("POST", "/api/v1/trading/provision", {"reports": reports})
+                    if not s: s = state[login] = {"fp": f, "id": a["id"], "started": time.time()}
+                    if time.time() - s["started"] > 120: purge_password(login)
+                    j = journal(login)
+                    reports.append({"id": a["id"], "state": "erreur" if "refusée" in j or "impossible" in j else "en ligne", "msg": j})
+                bridge(accounts, cfg=True)
+                statef.write_text(json.dumps(state))
+                if reports: http("POST", "/api/v1/trading/provision", {"reports": reports})
+            else:
+                bridge(accounts, cfg=False)
         except Exception as e:
             log("cycle en erreur :", e)
         time.sleep(POLL)
