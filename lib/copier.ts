@@ -18,7 +18,17 @@ type Row = { id: string; label: string; credentials_enc: string | null };
 type G = { paused: boolean; daily_max_loss_percent: number };
 const DEF = { role: 'monitor', copy_active: true, risk_percent: 1, lot_mode: 'risk_percent', fixed_lot: 0.01, equity_ratio: 1, copy_sl_tp: true, symbol_map: '', symbol_suffix: '', max_slippage_points: 30, daily_max_loss_percent: 0, paused_risk: false } as const;
 const rd = (r: Row): Cfg | null => { try { return r.credentials_enc ? { ...DEF, ...JSON.parse(decrypt(r.credentials_enc)) } as Cfg : null; } catch { return null; } };
+/* v8.47 : un compte MT5 ajouté par un autre formulaire (ancien bloc « Lier mon compte », EA OverrideSync) reçoit sa fiche copieur automatiquement */
+async function adopt(uid: string) {
+  const acc = check(await db().from('fomodesk_trading_accounts').select('id,login,server').eq('user_id', uid).eq('platform', 'MT5')) as Array<{ id: string; login: string; server: string | null }>;
+  if (!acc.length) return;
+  const R = check(await db().from('fomodesk_broker_connections').select('id,credentials_enc').eq('user_id', uid).eq('broker', 'mt5c')) as Row[];
+  const known = new Set(R.map(r => rd(r)).filter(Boolean).map(c => (c as Cfg).account_id));
+  for (const a of acc) if (!known.has(a.id)) check(await db().from('fomodesk_broker_connections').insert({ user_id: uid, broker: 'mt5c', label: a.login, status: 'simulation',
+    credentials_enc: encrypt(JSON.stringify({ label: a.login, login: a.login, server: a.server || '', password: '', active: true, account_id: a.id })) }));
+}
 async function all(uid: string) {
+  await adopt(uid);
   const R = check(await db().from('fomodesk_broker_connections').select('id,label,credentials_enc,broker').eq('user_id', uid).in('broker', ['mt5c', 'mt5g'])) as Array<Row & { broker: string }>;
   const gRow = R.find(r => r.broker === 'mt5g'); let g: G = { paused: false, daily_max_loss_percent: 0 };
   if (gRow) try { g = { ...g, ...JSON.parse(decrypt(gRow.credentials_enc || '')) }; } catch { /* réglages par défaut */ }
@@ -133,3 +143,5 @@ export async function copierRoute(req: Req, res: Res): Promise<void> {
   }
   throw new HttpError(405, 'Méthode non prise en charge');
 }
+
+export const adoptAccounts = adopt;

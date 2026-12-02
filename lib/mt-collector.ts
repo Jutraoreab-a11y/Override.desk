@@ -37,6 +37,7 @@ export async function mtCollectorRoute(req: Req, res: Res): Promise<void> {
 export async function mtManageRoute(req: Req, res: Res): Promise<void> {
   const uid = await requireUser(req), s = db();
   if (req.method === 'GET') {
+    try { const { adoptAccounts } = await import('./copier.js'); await adoptAccounts(uid); } catch { /* facultatif */ }
     const L = await rows(uid), acc = check(await s.from('fomodesk_trading_accounts').select('id,login,server,balance,equity,currency,status,last_sync_at,last_error').eq('user_id', uid).eq('platform', 'MT5')) as Array<Record<string, unknown>>;
     send(res, 200, { accounts: L.map(r => { const c = cred(r), a = c ? acc.find(x => x.id === c.account_id) : null;
       return { id: r.id, label: c ? c.label : r.label, login: c ? c.login : null, server: c ? c.server : null, active: !!(c && c.active), readable: !!c,

@@ -115,8 +115,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.c
   else if(a==='mt45help'){MT45.open=!MT45.open;renderPF();}
   else if(a==='mt45add'){const F=document.getElementById('mt45f');if(!F)return;const v=n=>(F.elements[n].value||'').trim();
     if(!/^\d{3,15}$/.test(v('login'))){toast('Numéro de compte : chiffres uniquement');return;}if(!v('server')){toast('Indiquez le serveur du courtier');return;}if(!F.elements.password.value){toast('Indiquez le mot de passe investisseur');return;}
-    MT45.busy=true;try{await liveApi('/api/v1/mt5',{method:'POST',body:{label:v('label'),login:v('login'),server:v('server'),password:F.elements.password.value}});F.reset();toast('Compte ajouté : le collecteur le synchronise au prochain cycle');}
-    catch(err){toast('Ajout impossible : '+(err.message||err));}finally{MT45.busy=false;mt45Load();}}
+    MT45.busy=true;try{await liveApi('/api/v1/mt5',{method:'POST',body:{label:v('label'),login:v('login'),server:v('server'),password:F.elements.password.value}});F.reset();MT45.err='';toast('Compte ajouté : le collecteur le synchronise au prochain cycle');}
+    catch(err){toast('Ajout impossible : '+(err.message||err));MT45.err='Ajout impossible : '+(err.message||err);}finally{MT45.busy=false;mt45Load();}}
   else if(a==='mt45tog'){try{await liveApi('/api/v1/mt5',{method:'PATCH',body:{id:b.dataset.id,active:b.dataset.on!=='1'}});}catch(err){toast(err.message);}mt45Load();}
   else if(a==='mt45del'){if(!confirm('Supprimer ce compte de FOMO.DESK (et ses données synchronisées) ? Le compte chez votre courtier n\'est pas touché.'))return;try{await liveApi('/api/v1/mt5?id='+encodeURIComponent(b.dataset.id),{method:'DELETE'});toast('Compte supprimé');}catch(err){toast(err.message);}mt45Load();}});
 {const _rp=renderPF;renderPF=function(){const r=_rp.apply(this,arguments);try{const P=document.getElementById('p-pf'),G=P&&P.querySelector('.grid');if(!G)return r;const old=G.querySelector('#mt45');if(old)old.remove();
