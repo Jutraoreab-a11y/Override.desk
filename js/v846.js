@@ -110,7 +110,7 @@ function cp46Master(){return String.raw`//+-------------------------------------
 #property version "8.46"
 `+cp46Common()+String.raw`
 string g_role=""; datetime g_cfg=0, g_sync=0;
-int OnInit(){ if(StringFind(FOMO_KEY,"fdk_")!=0){ Alert("FOMO.DESK : renseignez FOMO_KEY"); return INIT_PARAMETERS_INCORRECT; } EventSetTimer(1); Config(); SyncAccount(); return INIT_SUCCEEDED; }
+int OnInit(){ if(StringFind(FOMO_KEY,"fdk_")!=0 && StringFind(FOMO_KEY,"fda_")!=0){ Alert("FOMO.DESK : renseignez FOMO_KEY"); return INIT_PARAMETERS_INCORRECT; } EventSetTimer(1); Config(); SyncAccount(); return INIT_SUCCEEDED; }
 void OnDeinit(const int r){ EventKillTimer(); }
 void Config(){ string r; if(Http("GET","/api/v1/trading/copy-config?login="+IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN)),"",r)==200){ g_role=JVal(r,"role");
    if(g_role!="master") Print("FOMO.DESK : ce compte n'est pas désigné Maître dans FOMO.DESK (rôle : ",g_role,"). Aucun ordre n'est diffusé."); } g_cfg=TimeLocal(); }
@@ -153,7 +153,7 @@ input long MAGIC = 20261202;             // identifiant des ordres copiés
 CTrade trade;
 string c_master=""; bool c_open=false; string c_role=""; double c_risk=1, c_fixed=0.01, c_ratio=1; string c_mode="risk_percent"; bool c_sltp=true; string c_map="", c_suffix=""; int c_slip=30;
 datetime g_cfg=0, g_sync=0; long g_off=-1; string g_logs="";
-int OnInit(){ if(StringFind(FOMO_KEY,"fdk_")!=0){ Alert("FOMO.DESK : renseignez FOMO_KEY"); return INIT_PARAMETERS_INCORRECT; }
+int OnInit(){ if(StringFind(FOMO_KEY,"fdk_")!=0 && StringFind(FOMO_KEY,"fda_")!=0){ Alert("FOMO.DESK : renseignez FOMO_KEY"); return INIT_PARAMETERS_INCORRECT; }
    trade.SetExpertMagicNumber(MAGIC); Config(); SyncAccount(); g_off=FileEnd(); EventSetMillisecondTimer(300); return INIT_SUCCEEDED; }
 void OnDeinit(const int r){ EventKillTimer(); Flush(); }
 long FileEnd(){ int h=FileOpen(CHANNEL+"_signals.csv",FILE_READ|FILE_TXT|FILE_ANSI|FILE_COMMON|FILE_SHARE_READ|FILE_SHARE_WRITE); if(h==INVALID_HANDLE) return 0; long s=(long)FileSize(h); FileClose(h); return s; }

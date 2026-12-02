@@ -17,7 +17,7 @@ import { mappingRoute } from '../../../lib/mapping-live.js';
 import { ratesRoute } from '../../../lib/rates-live.js';
 import { saRoute } from '../../../lib/sa-proxy.js';
 import { oilRoute, spotRoute, histRoute } from '../../../lib/oil-stocks.js';
-import { mtCollectorRoute, mtManageRoute } from '../../../lib/mt-collector.js';
+import { mtCollectorRoute, mtManageRoute, provisionRoute } from '../../../lib/mt-collector.js';
 import { copyConfigRoute, copyLogRoute, copierRoute } from '../../../lib/copier.js';
 const norm = (s: string) => s.replace(/\s+/g, ' ').toLowerCase();
 /** Score de confiance : confiance déclarée par le modèle, plafonnée selon la vérification de l'extrait et de la valeur dans la page. */
@@ -40,6 +40,7 @@ export default handler(async (req: Req, res: Res) => {
   if (q(req, 'op') === 'hist') return histRoute(req, res);
   if (q(req, 'op') === 'mtc') return mtCollectorRoute(req, res);
   if (q(req, 'op') === 'mtm') return mtManageRoute(req, res);
+  if (q(req, 'op') === 'mtp') return provisionRoute(req, res);
   if (q(req, 'op') === 'cpc') return copyConfigRoute(req, res);
   if (q(req, 'op') === 'cpl') return copyLogRoute(req, res);
   if (q(req, 'op') === 'cpm') return copierRoute(req, res);

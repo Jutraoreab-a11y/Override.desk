@@ -8,6 +8,7 @@
     { "source": "/api/v1/spot", "destination": "/api/v1/ai/market-parser?op=spot" },
     { "source": "/api/v1/hist", "destination": "/api/v1/ai/market-parser?op=hist" },
     { "source": "/api/v1/trading/mt-accounts", "destination": "/api/v1/ai/market-parser?op=mtc" },
+    { "source": "/api/v1/trading/provision", "destination": "/api/v1/ai/market-parser?op=mtp" },
     { "source": "/api/v1/mt5", "destination": "/api/v1/ai/market-parser?op=mtm" },
     { "source": "/api/v1/trading/copy-config", "destination": "/api/v1/ai/market-parser?op=cpc" },
     { "source": "/api/v1/trading/copy-log", "destination": "/api/v1/ai/market-parser?op=cpl" },

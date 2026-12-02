@@ -21,7 +21,7 @@ export default handler(async (req: Req, res: Res) => {
   const p = body<MtSyncPayload>(req), err = validate(p);
   if (err) throw new HttpError(400, err);
   /* v8.45 : collecteur Python multi-comptes, authentifié par la clé FOMO.DESK (Bearer fdk_…) */
-  if (!key && auth.startsWith('Bearer fdk_')) {
+  if (!key && (auth.startsWith('Bearer fdk_') || auth.startsWith('Bearer fda_'))) {
     const uid = await userFromFdk(req);
     let acc = (check(await db().from('fomodesk_trading_accounts').select('id,user_id').eq('user_id', uid).eq('login', String(p.account.login)).eq('platform', p.account.platform)) as Array<{ id: string; user_id: string }>)[0];
     /* v8.48 : un compte qui envoie ses données avec votre clé est créé automatiquement (rôle « Suivi seul » dans le copieur) */
