@@ -106,7 +106,8 @@ async function exposure(uid: string, accs: Acc[]) {
 
 /* ---- interface ---- */
 export async function copierRoute(req: Req, res: Res): Promise<void> {
-  const uid = await requireUser(req);
+  /* session de l'utilisateur, ou sa clé FOMO.DESK (Bearer fdk_…) pour régler le copieur depuis Claude */
+  const auth = String(req.headers['authorization'] || ''), uid = auth.startsWith('Bearer fdk_') ? await userFromFdk(req) : await requireUser(req);
   if (req.method === 'GET') {
     const { rows, g, accs, P } = await enforce(uid), X = await exposure(uid, accs);
     const J = check(await db().from('fomodesk_audit_events').select('at,path,mode,new_value').eq('user_id', uid).eq('module', 'copier').order('at', { ascending: false }).limit(60));
@@ -122,7 +123,12 @@ export async function copierRoute(req: Req, res: Res): Promise<void> {
     if (b.global) { const n = b.global as Partial<G>; if (typeof n.paused === 'boolean') g.paused = n.paused; if (n.daily_max_loss_percent !== undefined) g.daily_max_loss_percent = Math.max(0, Math.min(50, +n.daily_max_loss_percent || 0)); await saveG(uid, g, gRow);
       check(await db().from('fomodesk_audit_events').insert({ workspace_id: null, user_id: uid, module: 'copier', path: 'global', mode: 'control', new_value: { event: g.paused ? 'PAUSE_ALL' : 'RESUME_ALL', daily_max_loss_percent: g.daily_max_loss_percent } }));
       send(res, 200, { ok: true, global: g }); return; }
-    const x = rows.find(y => y.r.id === b.id); if (!x) throw new HttpError(404, 'Compte introuvable');
+    let x = rows.find(y => y.r.id === b.id || (b.login && y.c.login === String(b.login)));
+    /* compte désigné par son numéro et pas encore connu : créé (rôle et réglages ensuite) */
+    if (!x && b.login && /^\d{3,15}$/.test(String(b.login))) {
+      const acc = check(await db().from('fomodesk_trading_accounts').upsert({ user_id: uid, platform: 'MT5', login: String(b.login), server: b.server ? String(b.server) : null, account_type: 'Démo', currency: 'USD' }, { onConflict: 'user_id,platform,login,server' }).select('id').single()) as { id: string };
+      await adopt(uid); x = (await all(uid)).rows.find(y => y.c.account_id === acc.id); }
+    if (!x) throw new HttpError(404, 'Compte introuvable');
     const c = x.c, num = (v: unknown, lo: number, hi: number) => Math.max(lo, Math.min(hi, +(v as number) || 0));
     if (b.role !== undefined) { if (!['master', 'slave', 'monitor'].includes(String(b.role))) throw new HttpError(400, 'Rôle : master, slave ou monitor');
       if (b.role === 'master') for (const y of rows) if (y.r.id !== x.r.id && y.c.role === 'master') { y.c.role = 'monitor'; await save(y.r.id, y.c); }
