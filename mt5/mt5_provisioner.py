@@ -220,7 +220,9 @@ def main():
                     if not s: s = state[login] = {"fp": f, "id": a["id"], "started": time.time()}
                     if time.time() - s["started"] > 120: purge_password(login)
                     j = journal(login)
-                    reports.append({"id": a["id"], "state": "erreur" if "refusée" in j or "impossible" in j else "en ligne", "msg": j})
+                    if not j and time.time() - s["started"] > 150:
+                        j = "serveur du courtier introuvable : ajoutez ce courtier au modèle MT5 (servers.dat) puis redémarrez"
+                    reports.append({"id": a["id"], "state": "erreur" if "refusée" in j or "impossible" in j or "introuvable" in j else "en ligne", "msg": j})
                 bridge(accounts, cfg=True)
                 statef.write_text(json.dumps(state))
                 if reports: http("POST", "/api/v1/trading/provision", {"reports": reports})
