@@ -23,8 +23,10 @@ export default handler(async (req: Req, res: Res) => {
   /* v8.45 : collecteur Python multi-comptes, authentifié par la clé FOMO.DESK (Bearer fdk_…) */
   if (!key && auth.startsWith('Bearer fdk_')) {
     const uid = await userFromFdk(req);
-    const acc = (check(await db().from('fomodesk_trading_accounts').select('id,user_id').eq('user_id', uid).eq('login', String(p.account.login)).eq('platform', p.account.platform)) as Array<{ id: string; user_id: string }>)[0];
-    if (!acc) throw new HttpError(404, 'Compte ' + p.account.login + ' absent de FOMO.DESK : ajoutez-le dans Suivi & placements');
+    let acc = (check(await db().from('fomodesk_trading_accounts').select('id,user_id').eq('user_id', uid).eq('login', String(p.account.login)).eq('platform', p.account.platform)) as Array<{ id: string; user_id: string }>)[0];
+    /* v8.48 : un compte qui envoie ses données avec votre clé est créé automatiquement (rôle « Suivi seul » dans le copieur) */
+    if (!acc) acc = check(await db().from('fomodesk_trading_accounts').insert({ user_id: uid, platform: p.account.platform, login: String(p.account.login), server: p.account.server ?? null, broker: p.account.broker ?? null,
+      account_type: /demo|démo|trial/i.test(String(p.account.server || '')) ? 'Démo' : 'Réel', currency: p.account.currency || 'EUR' }).select('id,user_id').single()) as { id: string; user_id: string };
     const r = await ingestMt(acc.id, acc.user_id, p); send(res, 200, { ok: true, account_id: acc.id, ...r }); return;
   }
   if (!key) throw new HttpError(401, 'En-tête X-Override-Key manquant');
