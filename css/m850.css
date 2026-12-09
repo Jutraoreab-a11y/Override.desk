@@ -1,0 +1,30 @@
+/* v8.50 — affichage téléphone (≤ 700 px) : barre du bas, cartes en une colonne, tableaux, formulaires */
+@media (max-width:700px){
+  /* le contenu ne passe jamais sous la barre des modules */
+  .main{padding:4px 6px calc(84px + env(safe-area-inset-bottom,0px)) !important}
+  /* barre des modules : boutons plus larges, libellés lisibles, défilement au doigt */
+  .rail{overflow-x:auto;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;scrollbar-width:none}
+  .rail::-webkit-scrollbar{display:none}
+  .rail .rb{flex:0 0 auto;min-width:70px;scroll-snap-align:start;font-size:10.5px;line-height:1.15}
+  /* cartes et grilles : une colonne */
+  .grid{grid-template-columns:1fr !important;gap:8px}
+  .grid>.card{grid-column:1/-1 !important}
+  .card h2{flex-wrap:wrap;row-gap:6px}
+  .dec,.oil-k,.personas{grid-template-columns:1fr !important}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+  .fields{grid-template-columns:1fr !important}
+  #id50 .id50-g{grid-template-columns:1fr}
+  /* tableaux : défilement horizontal, première colonne figée et assez large pour être lue */
+  .tbl th:first-child,.tbl td:first-child{min-width:132px;position:sticky;left:0;z-index:1;background:var(--pane)}
+  .tbl th:first-child{z-index:2}
+  /* formulaires : 16 px minimum, sinon l'iPhone zoome à chaque saisie ; cibles tactiles plus grandes */
+  input.f,select.f,textarea.f,#landing input,#landing select,#landing textarea{font-size:16px !important}
+  input.f,select.f{min-height:40px}
+  .btn{min-height:34px}
+  /* page d'accueil : le bouton « Créer un compte » du haut déborde et double celui du centre */
+  #landing nav .lp-btn.lp-pri{display:none}
+}
+@media (max-width:380px){
+  .stats{grid-template-columns:1fr !important}
+  .rail .rb{min-width:64px;font-size:10px}
+}
