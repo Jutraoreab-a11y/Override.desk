@@ -9,3 +9,10 @@ id50Card=function(){const b=S.bp;if(!b||S.bpLoad51||S.bpLoad52||typeof ID50==='u
     <table class="tbl"><tbody>${rows.map(([l,v])=>`<tr><td style="width:30%" class="meta">${esc(l)}</td><td class="wrap">${esc(v)}</td></tr>`).join('')}</tbody></table>
     <p class="note">Déduite de tes informations de départ et des pages publiques citées dans « Dossier construit par l'étude de marché ».</p></div>`;};
 })();
+/* v8.57 — correction demandée par l'utilisateur : le dossier SMEDE (packs de gants de boxe / MMA) avait été créé
+   dans « Logistique et transport » par erreur ; il passe dans « Sport et loisirs », versions comprises. Une seule fois. */
+(()=>{const fix=()=>{try{let n=0;const ok=d=>d&&/smede/i.test(String(d.name||''))&&d.secLbl==='Logistique et transport';
+  const set=d=>{d.secLbl='Sport et loisirs';d.sector=(typeof BP_SEC_MAP==='object'&&BP_SEC_MAP['Sport et loisirs'])||'saas';n++;};
+  if(ok(S.bp))set(S.bp);(S.prj&&S.prj.bp||[]).forEach(p=>(p.versions||[]).forEach(v=>{if(ok(v.data))set(v.data);}));
+  if(n){save();if(typeof recalc==='function')recalc();renderAll();toast('Dossier SMEDE : secteur corrigé en « Sport et loisirs »');}}catch(e){console.error('fix57',e);}};
+  setTimeout(fix,2500);})();
