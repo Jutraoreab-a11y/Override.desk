@@ -27,6 +27,8 @@ setTimeout(()=>{if(PASSIVE)return;try{
     const v=p&&(p.versions||[]).slice().reverse().find(x=>x&&x.data&&String(x.data.name||'').trim());if(v){S.bp=clone(v.data);save();if(typeof recalc==='function')recalc();renderAll();toast('Dossier « '+v.data.name+' » restauré depuis sa dernière version');}}
   /* 2. résultat perdu : le réappliquer */
   const pid=ui.prj_bp||(S.bp&&S.bp.name)||'x',raw=localStorage.getItem(RK(pid));
-  if(raw&&S.bp&&!(S.bp.doss52&&S.bp.doss52.at)&&typeof apply52==='function'){const R=JSON.parse(raw);if(R&&R.p&&(!R.name||R.name===S.bp.name))apply52(R.p,'restore60');}
+  /* réappliqué si le résultat manque, ou une fois si des rubriques restent à compléter (fusion : seuls les champs vides ou trop courts changent) */
+  const rk2='fomo.r61.'+pid,lost=!(S.bp&&S.bp.doss52&&S.bp.doss52.at),miss=typeof ficheMiss==='function'&&ficheMiss().length>0;
+  if(raw&&S.bp&&typeof apply52==='function'&&(lost||(miss&&!localStorage.getItem(rk2)))){const R=JSON.parse(raw);if(R&&R.p&&(!R.name||R.name===S.bp.name)){localStorage.setItem(rk2,'1');apply52(R.p,'restore60');}}
 }catch(e){console.error('v860',e);}},3500);
 })();
