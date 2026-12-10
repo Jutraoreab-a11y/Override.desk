@@ -211,7 +211,7 @@ function renderBP(){
   const k=r.mk,m=b.mkt;
   const SF=DAMO[b.sector]||DAMO.saas,PO=b.porter.length?sum(b.porter.map(f=>+f.s||0))/b.porter.length:NaN,FR=y=>(y.bal.capital+y.bal.grant+y.bal.retained+y.bal.debt-y.bal.fixed)/y.rev*365;
   let __h=`
-  <div class="ph"><div><h1>${esc(b.name)||'Projet sans nom'}</h1><p>Business plan ${esc(r.s.l)}, zone ${esc(r.z.l)}, horizon ${H} ans.</p></div></div>
+  <div class="ph"><div><h1>${esc(b.name)||'Projet sans nom'}</h1><p>Business plan ${esc(b.secLbl||r.s.l)}, zone ${esc(Array.isArray(b.zones)&&b.zones.length?b.zones.join(', '):r.z.l)}, horizon ${H} ans.${b.secLbl&&b.secLbl!==r.s.l?` <span class="meta">Repères financiers de comparaison : ${esc(r.s.l)} (secteur le plus proche disponible).</span>`:''}</p></div></div>
   <div class="grid">${prjBar('bp')}</div>
   ${(()=>{const fm=ficheMiss(),tot=FICHE.length+2,ok=tot-fm.length,f='bp.fiche';return`<section class="bps" id="bp-s0"><div class="bph"><span class="bpn">00</span><h2>Fiche de renseignements</h2><span class="tag ${fm.length?'ko':'ok'}" style="margin-left:auto">${fm.length?`${fm.length} élément${fm.length>1?'s':''} manquant${fm.length>1?'s':''}`:'Complète'}</span></div><div class="grid">
     <div class="card s12"><div class="meter${fm.length?' lo':''}" style="margin-bottom:8px"><b style="width:${ok/tot*100}%"></b></div><p class="note" style="margin:0">${fm.length?`Obligatoire avant toute diffusion : ${fm.map(esc).join(', ')}. Les champs ci-dessous restent modifiables en permanence et alimentent directement le business plan.`:'Toutes les informations indispensables sont renseignées : le business plan est qualifié.'}</p></div>
