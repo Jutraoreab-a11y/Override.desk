@@ -11,7 +11,7 @@ function f54(f){const [k,l,t,x,opt]=f,v=V54()[k],ph=t==='s'||t==='c'?'':esc('ex.
 function id54HTML(){if(typeof ID50==='undefined')return'';
   return`<div class="full" id="id54"><div class="id54-h"><b>Fiche de renseignements</b> <span class="meta">saisie une seule fois : elle sert à toute la recherche (marché, concurrents, prix, personas, prévisionnel). Les exemples en grisé ne sont pas enregistrés.</span></div>
     ${ID50.map(([h,fs])=>`<div class="id54-sec"><h3>${esc(h)}</h3><div class="id54-g">${fs.map(f54).join('')}</div></div>`).join('')}</div>`;}
-function inj54(){try{const F=document.getElementById('bp0form');
+function inj54(){return;try{const F=document.getElementById('bp0form');
   if(F&&!F.querySelector('#id54')){F.insertAdjacentHTML('beforeend',id54HTML());
     const sm=F.elements.summary&&F.elements.summary.closest('label');if(sm)sm.hidden=true;   /* l'activité vient de la fiche (« Le business ») */
     const go=document.querySelector('[data-act=bp0go]');if(go)go.textContent='Créer le dossier et tout lancer';
