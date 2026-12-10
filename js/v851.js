@@ -204,7 +204,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   if(b.dataset.act==='ld51skip'){e.stopPropagation();S.bpLoad51=null;save();renderAll();return;}
   const F=document.getElementById('bp0form');if(F&&F.elements.name&&F.elements.name.value.trim())S.bpLoad51={at:Date.now()};},true);
 {const _rm=rsMarket;rsMarket=async function(){const a0=S.bp&&S.bp.mktAI&&S.bp.mktAI.at;const r=await _rm.apply(this,arguments);
-  try{if(S.bpLoad51&&S.bp&&S.bp.mktAI&&S.bp.mktAI.at!==a0){S.bpLoad51=null;save();renderAll();toast('Étude de marché chargée : le dossier est complet');}}catch(e){}return r;};}
+  try{if(S.bpLoad51&&S.bp&&S.bp.mktAI&&S.bp.mktAI.at!==a0){S.bpLoad51=null;save();renderAll();toast('Étude de marché chargée');}}catch(e){}return r;};}
 
 /* recherche dans les longues listes (secteur…), avec « Autre » quand rien ne correspond */
 const nrm51=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
