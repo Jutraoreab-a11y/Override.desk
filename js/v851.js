@@ -2,7 +2,7 @@
    1. Tous les tableaux : clic sur une ligne = ligne repérée (contour bleu), flèches ↑ ↓ pour se déplacer,
       paramètres par tableau (colonnes figées, en-tête figé, mise en forme conditionnelle), colonne Date figée par défaut.
    2. Mise en forme conditionnelle sur le fond des cases : vert = pousse à l'achat, rouge = à la vente, orange = neutre.
-   3. Commodities : cases « à relire » comblées par des sources publiques (FRED comptant Brent/WTI, Yahoo Finance contrats
+   3. Commodities : cases « à relire » comblées par des sources publiques (Yahoo Finance : contrats
       à terme, DXY, S&P 500, USD/CNY en repli du USD/CNH), week-ends retirés, tableaux de tendance et de confirmation dépliés.
    4. Tableau de confirmation : USD/JPY, sa variation et « Yen fort / faible ».
    5. Chaque signal (BUY GÉOPOLITIQUE, SELL NOW…) dit pourquoi, chiffres à l'appui. Répartition des signaux réécrite.
@@ -20,15 +20,15 @@ const isWk51=d=>{const w=new Date(d+'T12:00:00Z').getUTCDay();return w>0&&w<6;};
   if(!keep.every(Boolean))Object.keys(s).forEach(k=>{if(Array.isArray(s[k])&&s[k].length===N)s[k]=s[k].filter((_,i)=>keep[i]);});}catch(e){console.error('cmSeries51',e);}return s;};}
 
 const H51={busy:false,err:'',n:0};
-/* ordre important : FRED (vrai comptant) passe avant le contrat à terme, signalé « provisoire » */
-const H51_MAP=[['FRED:DCOILBRENTEU','brent',''],['FRED:DCOILWTICO','wti',''],['BZ=F','brent','brent'],['CL=F','wti','wti'],['GC=F','gold','gold'],['SI=F','silver','silver'],
+/* comptant absent : premier contrat à terme, signalé « provisoire » (p). FRED refuse les appels du serveur : non utilisé */
+const H51_MAP=[['BZ=F','brent','brent'],['CL=F','wti','wti'],['GC=F','gold','gold'],['SI=F','silver','silver'],
   ['GC=F','goldF',''],['SI=F','silverF',''],['BZ=F','brentS',''],['CL=F','wtiF',''],['DX-Y.NYB','dxy',''],['^GSPC','spx',''],['CNY=X','cnh','cny'],['JPY=X','jpy51','']];
 function prov51Apply(){try{const P=S.cm&&S.cm.prov51;if(!P||typeof CM_1112!=='object')return;CM_1112.prov=CM_1112.prov||{};
   ['brent','wti','gold','silver'].forEach(k=>{const L=P[k]||[];if(!L.length)return;const a=CM_1112.prov[k]=CM_1112.prov[k]||[];const h=new Set(a);L.forEach(d=>{if(!h.has(d))a.push(d);});});}catch(e){}}
 async function hist51Load(force){if(H51.busy)return;if(!force&&Date.now()-(+(S.cm&&S.cm.h51At)||0)<6*3600e3){prov51Apply();return;}H51.busy=true;let n=0;
   try{const today=typeof live42Day==='function'?live42Day():new Date().toISOString().slice(0,10),cache={};S.cm.add=S.cm.add||{};S.cm.prov51=S.cm.prov51||{};S.cm.jpy51=S.cm.jpy51||{};
     for(const [sym,k,flag] of H51_MAP){let j=cache[sym];
-      if(!j){try{const r=await fetch('/api/v1/hist?range=2y&sym='+encodeURIComponent(sym));j=await r.json();if(!r.ok)throw new Error(j.error||r.status);cache[sym]=j;}catch(e){H51.err=sym+' : '+(e.message||e);continue;}}
+      if(!j){try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),20000);const r=await fetch('/api/v1/hist?range=2y&sym='+encodeURIComponent(sym),{signal:ac.signal});clearTimeout(tm);j=await r.json();if(!r.ok)throw new Error(j.error||r.status);cache[sym]=j;}catch(e){H51.err=sym+' : '+(e.message||e);continue;}}
       if(k==='jpy51'){(j.rows||[]).forEach(x=>{if(x&&x.d&&x.d<today&&isWk51(x.d)&&typeof x.c==='number'&&x.c>0&&!S.cm.jpy51[x.d]){S.cm.jpy51[x.d]=+x.c.toFixed(4);n++;}});continue;}
       const s=cmSeries(),at=new Map(s.d.map((d,i)=>[d,i])),A=S.cm.add[k]=S.cm.add[k]||{},F=flag?(S.cm.prov51[flag]=S.cm.prov51[flag]||[]):null,FS=F?new Set(F):null;
       const near=d=>{const i=at.get(d);if(i===undefined||!s[k])return null;for(let o=1;o<12;o++){for(const q of [i-o,i+o]){const v=s[k][q];if(v!==null&&v!==undefined&&isFinite(v))return v;}}return null;};

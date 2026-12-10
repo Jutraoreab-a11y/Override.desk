@@ -57,7 +57,7 @@ const HIST_OK = new Set(['GC=F', 'SI=F', 'BZ=F', 'CL=F', 'DX-Y.NYB', 'CNH=X', '^
 /* v8.51 : séries FRED (comptant Brent daté et WTI Cushing publiés par l'EIA), relues en CSV public */
 const FRED_OK = new Set(['DCOILBRENTEU', 'DCOILWTICO']);
 async function fredRows(id: string): Promise<Array<{ d: string; o: null; c: number | null; v: null }>> {
-  const r = await fetch(`https://fred.stlouisfed.org/graph/fredgraph.csv?id=${id}`, { headers: { 'User-Agent': 'Mozilla/5.0 FOMO.DESK' } });
+  const r = await fetch(`https://fred.stlouisfed.org/graph/fredgraph.csv?id=${id}`, { headers: { 'User-Agent': 'Mozilla/5.0 FOMO.DESK' }, signal: AbortSignal.timeout(8000) });
   if (!r.ok) throw new Error('FRED HTTP ' + r.status);
   const t = await r.text(), from = new Date(Date.now() - 800 * 864e5).toISOString().slice(0, 10);
   return t.split('\n').slice(1).map(l => l.trim().split(',')).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x[0]) && x[0] >= from)
