@@ -25,10 +25,20 @@ const H51_MAP=[['BZ=F','brent','brent'],['CL=F','wti','wti'],['GC=F','gold','gol
   ['GC=F','goldF',''],['SI=F','silverF',''],['BZ=F','brentS',''],['CL=F','wtiF',''],['DX-Y.NYB','dxy',''],['^GSPC','spx',''],['CNY=X','cnh','cny'],['JPY=X','jpy51','']];
 function prov51Apply(){try{const P=S.cm&&S.cm.prov51;if(!P||typeof CM_1112!=='object')return;CM_1112.prov=CM_1112.prov||{};
   ['brent','wti','gold','silver'].forEach(k=>{const L=P[k]||[];if(!L.length)return;const a=CM_1112.prov[k]=CM_1112.prov[k]||[];const h=new Set(a);L.forEach(d=>{if(!h.has(d))a.push(d);});});}catch(e){}}
-async function hist51Load(force){if(H51.busy)return;if(!force&&Date.now()-(+(S.cm&&S.cm.h51At)||0)<6*3600e3){prov51Apply();return;}H51.busy=true;let n=0;
+/* v8.51.2 : réparation des cours Yahoo rangés la veille en heure d'été (ancien calcul de date du serveur) :
+   une valeur égale au cours de la séance suivante et différente de celui du jour est remplacée par le bon cours */
+const REP51={'GC=F':[['goldF','c'],['gvol','v'],['gold','c']],'SI=F':[['silverF','c'],['silver','c']],'BZ=F':[['brentF','c'],['brentS','c'],['brent','c']],'CL=F':[['wtiF','c'],['wti','c']],'DX-Y.NYB':[['dxy','c']],'^GSPC':[['spx','c']],'CNY=X':[['cnh','c']],'CNH=X':[['cnh','c']]};
+function rep51(sym,rows){const L=REP51[sym];if(!L||!rows.length)return;const D=rows.map(x=>x.d).filter(Boolean).sort();
+  for(const [k,f] of L){const A=S.cm.add&&S.cm.add[k];if(!A)continue;const Y=new Map(rows.filter(x=>x&&typeof x[f]==='number').map(x=>[x.d,x[f]]));
+    const eq=(a,b)=>typeof a==='number'&&typeof b==='number'&&Math.abs(a-b)<=Math.max(1e-6,Math.abs(b)*1e-6);
+    Object.keys(A).sort().forEach(d=>{const r=A[d];if(!Array.isArray(r))return;const i=D.findIndex(x=>x>d);const nx=i>=0?D[i]:null;
+      if(nx&&eq(r[0],Y.get(nx))&&!eq(r[0],Y.get(d))){if(Y.has(d)){const o=rows.find(x=>x.d===d);A[d]=[Y.get(d),f==='c'&&o&&typeof o.o==='number'?o.o:null,null];}else delete A[d];}});}
+  if(sym==='JPY=X')S.cm.jpy51={};}
+async function hist51Load(force){if(S.cm&&!S.cm.h51fix)force=true;if(H51.busy)return;if(!force&&Date.now()-(+(S.cm&&S.cm.h51At)||0)<6*3600e3){prov51Apply();return;}H51.busy=true;let n=0;
   try{const today=typeof live42Day==='function'?live42Day():new Date().toISOString().slice(0,10),cache={};S.cm.add=S.cm.add||{};S.cm.prov51=S.cm.prov51||{};S.cm.jpy51=S.cm.jpy51||{};
     for(const [sym,k,flag] of H51_MAP){let j=cache[sym];
       if(!j){try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),20000);const r=await fetch('/api/v1/hist?range=2y&sym='+encodeURIComponent(sym),{signal:ac.signal});clearTimeout(tm);j=await r.json();if(!r.ok)throw new Error(j.error||r.status);cache[sym]=j;}catch(e){H51.err=sym+' : '+(e.message||e);continue;}}
+      if(!S.cm.h51fix)rep51(sym,j.rows||[]);
       if(k==='jpy51'){(j.rows||[]).forEach(x=>{if(x&&x.d&&x.d<today&&isWk51(x.d)&&typeof x.c==='number'&&x.c>0&&!S.cm.jpy51[x.d]){S.cm.jpy51[x.d]=+x.c.toFixed(4);n++;}});continue;}
       const s=cmSeries(),at=new Map(s.d.map((d,i)=>[d,i])),A=S.cm.add[k]=S.cm.add[k]||{},F=flag?(S.cm.prov51[flag]=S.cm.prov51[flag]||[]):null,FS=F?new Set(F):null;
       const near=d=>{const i=at.get(d);if(i===undefined||!s[k])return null;for(let o=1;o<12;o++){for(const q of [i-o,i+o]){const v=s[k][q];if(v!==null&&v!==undefined&&isFinite(v))return v;}}return null;};
@@ -36,7 +46,7 @@ async function hist51Load(force){if(H51.busy)return;if(!force&&Date.now()-(+(S.c
         const i=at.get(x.d),cur=i!==undefined&&s[k]?s[k][i]:null;if((cur!==null&&cur!==undefined)||A[x.d])return;
         const ref=near(x.d);if(ref&&(v/ref<.75||v/ref>1.33))return;   /* valeur aberrante par rapport aux séances voisines : écartée */
         A[x.d]=[+v.toFixed(5),typeof x.o==='number'&&x.o>0?+x.o.toFixed(5):null,null];n++;if(F&&!FS.has(x.d)){F.push(x.d);FS.add(x.d);}});}
-    S.cm.h51At=Date.now();S.cm.h51Src='FRED (EIA : Brent daté, WTI Cushing), Yahoo Finance (contrats à terme ICE, NYMEX, COMEX, DXY, S&P 500, USD/CNY, USD/JPY)';prov51Apply();H51.n=n;save();
+    S.cm.h51fix=2;S.cm.h51At=Date.now();S.cm.h51Src='FRED (EIA : Brent daté, WTI Cushing), Yahoo Finance (contrats à terme ICE, NYMEX, COMEX, DXY, S&P 500, USD/CNY, USD/JPY)';prov51Apply();H51.n=n;save();
     if(n){if(typeof recalc==='function')recalc('Historique complété : '+n+' cours ajoutés (sources publiques)');else renderAll();}}
   catch(e){H51.err=String(e.message||e);}finally{H51.busy=false;}}
 const prov51=(k,d)=>!!(S.cm&&S.cm.prov51&&S.cm.prov51[k]&&S.cm.prov51[k].includes(d));

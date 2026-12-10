@@ -73,10 +73,12 @@ export async function histRoute(req: Req, res: Res): Promise<void> {
   if (!HIST_OK.has(sym)) { send(res, 400, { error: 'symbole non autorisé' }); return; }
   const url = `https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=${range}&interval=1d`;
   try { const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } }); if (!r.ok) throw new Error('Yahoo HTTP ' + r.status);
-    const j = await r.json() as { chart?: { result?: Array<{ meta?: { gmtoffset?: number }; timestamp?: number[]; indicators?: { quote?: Array<{ open?: (number | null)[]; close?: (number | null)[]; volume?: (number | null)[] }> } }> } };
+    const j = await r.json() as { chart?: { result?: Array<{ meta?: { gmtoffset?: number; exchangeTimezoneName?: string }; timestamp?: number[]; indicators?: { quote?: Array<{ open?: (number | null)[]; close?: (number | null)[]; volume?: (number | null)[] }> } }> } };
     const R = j.chart && j.chart.result && j.chart.result[0]; if (!R || !R.timestamp) throw new Error('réponse vide');
-    const off = (R.meta && R.meta.gmtoffset) || 0, Q = (R.indicators && R.indicators.quote && R.indicators.quote[0]) || {};
-    const rows = R.timestamp.map((t, i) => ({ d: new Date((t + off) * 1000).toISOString().slice(0, 10), o: Q.open ? Q.open[i] ?? null : null, c: Q.close ? Q.close[i] ?? null : null, v: Q.volume ? Q.volume[i] ?? null : null }));
+    const off = (R.meta && R.meta.gmtoffset) || 0, tz = R.meta && R.meta.exchangeTimezoneName, Q = (R.indicators && R.indicators.quote && R.indicators.quote[0]) || {};
+    /* v8.51.2 : date de séance lue dans le fuseau de la place (heure d'été comprise) ; le décalage fixe d'hiver rangeait les cours d'été la veille */
+    const day = (t: number) => { if (tz) { try { return new Date(t * 1000).toLocaleDateString('en-CA', { timeZone: tz }); } catch { /* fuseau inconnu */ } } return new Date((t + off) * 1000).toISOString().slice(0, 10); };
+    const rows = R.timestamp.map((t, i) => ({ d: day(t), o: Q.open ? Q.open[i] ?? null : null, c: Q.close ? Q.close[i] ?? null : null, v: Q.volume ? Q.volume[i] ?? null : null }));
     res.setHeader('Cache-Control', 's-maxage=21600, stale-while-revalidate=21600');
     send(res, 200, { at: new Date().toISOString(), sym, src: `https://finance.yahoo.com/quote/${encodeURIComponent(sym)}/history/`, rows });
   } catch (e) { send(res, 502, { error: 'historique indisponible : ' + (e instanceof Error ? e.message : String(e)) }); }
