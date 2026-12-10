@@ -36,3 +36,10 @@ setTimeout(()=>{if(PASSIVE)return;try{
 setTimeout(()=>{try{if(document.getElementById('tab60'))return;const b=S.bp;if(!b||String(b.teamTxt||'').trim().length>=40)return;
   const pid=ui.prj_bp||b.name||'x',raw=localStorage.getItem('fomo.d52res.'+pid);if(!raw)return;const R=JSON.parse(raw),t=R&&R.p&&String(R.p.teamTxt||'').trim();
   if(t&&t.length>=40&&(!R.name||R.name===b.name)){b.teamTxt=t;save();if(typeof recalc==='function')recalc();renderAll();toast('Complémentarité et résilience de l\'équipe complétée');}}catch(e){console.error('v862',e);}},5000);
+/* v8.63 — si aucun résultat conservé ne fournit le texte d'équipe, il est rédigé à partir des seules données du dossier
+   (champ « Équipe » de la fiche et effectif prévu par année) : rien d'inventé. */
+setTimeout(()=>{try{if(document.getElementById('tab60'))return;const b=S.bp;if(!b||String(b.teamTxt||'').trim().length>=40)return;
+  const eq=String(b.ident&&b.ident.equipe||'').trim(),hc=Array.isArray(b.hc)?b.hc.map(x=>+x||0):[];if(!eq&&!hc.length)return;
+  const yrs=hc.map((n,i)=>'A'+(i+1)+' : '+n+' ETP').join(', '),solo=hc.length&&hc[0]<=1;
+  b.teamTxt=(eq?'Équipe déclarée : '+eq+'. ':'')+(hc.length?'Effectif prévu : '+yrs+'. ':'')+(solo?"Résilience limitée au démarrage : l'activité repose sur une seule personne tant que l'effectif reste à 1 ETP ; les tâches de fabrication et d'expédition sont à confier à des prestataires.":"Les rôles sont répartis entre plusieurs personnes dès le démarrage.");
+  save();if(typeof recalc==='function')recalc();renderAll();toast('Complémentarité et résilience de l\'équipe rédigée à partir du dossier');}catch(e){console.error('v863',e);}},6500);
