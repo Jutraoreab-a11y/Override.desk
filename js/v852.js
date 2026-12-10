@@ -58,7 +58,7 @@ async function rsDoss52(trigger,opt){const b=S.bp;if(!b||D52.busy)return null;
   catch(e){toast('Complétion du dossier : '+(e.message||e));S.bpLoad52=null;save();renderAll();return null;}
   finally{D52.busy=false;}}
 
-function apply52(p,how){const b=S.bp;if(!p||typeof p!=='object')return;const gI=[];if(p.ident&&typeof p.ident==='object'){const I=b.ident&&typeof b.ident==='object'?b.ident:(b.ident={video:[]});Object.entries(p.ident).forEach(([k,v])=>{if(Array.isArray(v)){if(!(Array.isArray(I[k])&&I[k].length)&&v.length){I[k]=v.map(String);gI.push(k);}return;}v=String(v??'').trim();if(v&&!String(I[k]??'').trim()){I[k]=v;gI.push(k);}});try{const pj=prjCur('bp');if(pj)pj.ident51=JSON.parse(JSON.stringify(I));}catch(e){}}const pre=fromFiche();if(pre.length){b.doss52=b.doss52||{};b.doss52.fiche=[...(b.doss52.fiche||[]),...pre];}const f=b.fiche||(b.fiche={}),J=b.just||(b.just={}),done=[];
+function apply52(p,how){const b=S.bp;if(!p||typeof p!=='object')return;if(how!=='restore60')try{localStorage.setItem('fomo.d52res.'+(ui.prj_bp||b.name||'x'),JSON.stringify({at:Date.now(),name:b.name,p}));}catch(e){}const gI=[];if(p.ident&&typeof p.ident==='object'){const I=b.ident&&typeof b.ident==='object'?b.ident:(b.ident={video:[]});Object.entries(p.ident).forEach(([k,v])=>{if(Array.isArray(v)){if(!(Array.isArray(I[k])&&I[k].length)&&v.length){I[k]=v.map(String);gI.push(k);}return;}v=String(v??'').trim();if(v&&!String(I[k]??'').trim()){I[k]=v;gI.push(k);}});try{const pj=prjCur('bp');if(pj)pj.ident51=JSON.parse(JSON.stringify(I));}catch(e){}}const pre=fromFiche();if(pre.length){b.doss52=b.doss52||{};b.doss52.fiche=[...(b.doss52.fiche||[]),...pre];}const f=b.fiche||(b.fiche={}),J=b.just||(b.just={}),done=[];
   const txt=(lab,path,val)=>{val=typeof val==='string'?val.trim():'';if(!val)return;const k=path.split('.');let o=b;for(let i=0;i<k.length-1;i++)o=o[k[i]]||(o[k[i]]={});if(!blank(o[k[k.length-1]]))return;o[k[k.length-1]]=val;done.push(lab);};
   const nb=(lab,key,val,min=0)=>{const v=num(val);if(v===null||v<min)return;if(!blank(b[key]))return;b[key]=v;done.push(lab);};
   const arr=(lab,key,val,len)=>{if(!Array.isArray(val))return;const a=val.slice(0,len).map(num);if(a.every(x=>x===null))return;if(!blank(b[key]))return;b[key]=Array.from({length:len},(_,i)=>a[i]!==null&&a[i]!==undefined?a[i]:(a.filter(x=>x!==null).slice(-1)[0]||0));done.push(lab);};
@@ -84,7 +84,7 @@ function apply52(p,how){const b=S.bp;if(!p||typeof p!=='object')return;const gI=
   if(gI.length)done.unshift('Fiche de renseignements ('+gI.length+' champs)');b.doss52=Object.assign(b.doss52||{},{at:new Date().toISOString(),how,done,src});S.bpLoad52=null;
   save();if(typeof recalc==='function')recalc();renderAll();
   toast(`Dossier complété (${typeof rsLabel==='function'?rsLabel(how):how}) : ${done.length} rubrique(s) ajoutée(s), ${src.length} source(s) citée(s)`);}
-window.rsDoss52=rsDoss52;
+window.rsDoss52=rsDoss52;window.apply52=apply52;
 
 /* ---- 3. Enchaînement : étude de marché puis dossier complet ; résultats de la file de Claude ---- */
 {const _rm=rsMarket;rsMarket=async function(trigger){
@@ -127,7 +127,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 
 /* ---- 6. Dossier déjà ouvert (ex. SMEDE) : complétion automatique une fois, si la fiche est remplie et le dossier incomplet ---- */
 setTimeout(()=>{try{const b=S.bp;if(!b||!(typeof bpStarted==='function'&&bpStarted())||b.doss52&&b.doss52.at||S.bpLoad52)return;
-  if(ficheN()>=2&&typeof ficheMiss==='function'&&ficheMiss().length){const k='fomo.d55.'+(ui.prj_bp||b.name);if(Date.now()-(+localStorage.getItem(k)||0)<6*3600e3)return;localStorage.setItem(k,String(Date.now()));rsDoss52('recalc');}}catch(e){console.error('d52 auto',e);}},6000);
+  if(ficheN()>=2&&typeof ficheMiss==='function'&&ficheMiss().length){const k='fomo.d60.'+(ui.prj_bp||b.name);if(Date.now()-(+localStorage.getItem(k)||0)<6*3600e3)return;localStorage.setItem(k,String(Date.now()));rsDoss52('recalc');}}catch(e){console.error('d52 auto',e);}},6000);
 
 /* ---- 7. Lecture des pages : navigateur intégré seulement ---- */
 if(typeof aiPage==='function'&&typeof aiPageBrowser==='function'){aiPage=async function(url){const t=await aiPageBrowser(url);AI.via='browser';return t;};}
