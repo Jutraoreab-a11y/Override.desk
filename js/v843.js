@@ -13,7 +13,7 @@ const HIST43={busy:false,at:0,err:''};
 const HIST43_MAP={'GC=F':[['goldF','c'],['gvol','v']],'SI=F':[['silverF','c']],'BZ=F':[['brentF','c'],['brentS','c']],'CL=F':[['wtiF','c']],'DX-Y.NYB':[['dxy','c']],'CNH=X':[['cnh','c']],'^GSPC':[['spx','c']]};
 async function hist43Load(force){if(HIST43.busy)return;const last=+(S.cm&&S.cm.histAt||0);if(!force&&Date.now()-last<6*3600e3)return;HIST43.busy=true;let n=0;
   try{const today=typeof live42Day==='function'?live42Day():null,s=cmSeries(),at=new Map(s.d.map((d,i)=>[d,i]));S.cm.add=S.cm.add||{};
-    for(const [sym,keys] of Object.entries(HIST43_MAP)){let j;try{const r=await fetch('/api/v1/hist?sym='+encodeURIComponent(sym));j=await r.json();if(!r.ok)throw new Error(j.error||r.status);}catch(e){HIST43.err=sym+' : '+(e.message||e);continue;}
+    for(const [sym,keys] of Object.entries(HIST43_MAP)){let j;try{const r=await fetch('/api/v1/hist?v=2&sym='+encodeURIComponent(sym));j=await r.json();if(!r.ok)throw new Error(j.error||r.status);}catch(e){HIST43.err=sym+' : '+(e.message||e);continue;}
       for(const [k,f] of keys){const A=S.cm.add[k]=S.cm.add[k]||{};let pv=null,ref=[];
         (j.rows||[]).forEach(x=>{if(!x||!x.d||(today&&x.d>=today))return;const v=x[f];if(!(typeof v==='number'&&isFinite(v)&&v>0))return;
           if(k==='gvol'){if(pv!==null&&v===pv){pv=v;return;}pv=v;if(!A[x.d]){A[x.d]=[v,null,null];n++;}return;}   /* deux volumes identiques d'affilée : donnée non mise à jour, écartée */
@@ -110,7 +110,7 @@ function scroll43(){document.querySelectorAll('#main .tw').forEach(w=>{const n=w
 .tw.scroll43 thead th{position:sticky;top:0;z-index:2;background:var(--pane,#111113)}`;document.head.appendChild(st);}
 
 /* ---------- v8.43.2 : version affichée et erreurs visibles (diagnostic à distance) ---------- */
-const FOMO_VER='v8.51.2';
+const FOMO_VER='v8.51.3';
 {const show=m=>{try{let b=document.getElementById('err43');if(!b){b=document.createElement('div');b.id='err43';b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:40px;z-index:99999;max-width:90vw;background:#7f1d1d;color:#fff;padding:8px 12px;border-radius:8px;font:12px system-ui;box-shadow:0 6px 20px rgba(0,0,0,.4)';document.body.appendChild(b);}
   b.textContent=FOMO_VER+' · erreur d\'affichage : '+String(m).slice(0,240)+' (capture d\'écran à transmettre)';clearTimeout(b.t);b.t=setTimeout(()=>b.remove(),20000);}catch(e){}};
   window.addEventListener('error',e=>show((e.message||'')+' @ '+String(e.filename||'').split('/').pop()+':'+e.lineno));

@@ -37,7 +37,7 @@ function rep51(sym,rows){const L=REP51[sym];if(!L||!rows.length)return;const D=r
 async function hist51Load(force){if(S.cm&&!S.cm.h51fix)force=true;if(H51.busy)return;if(!force&&Date.now()-(+(S.cm&&S.cm.h51At)||0)<6*3600e3){prov51Apply();return;}H51.busy=true;let n=0;
   try{const today=typeof live42Day==='function'?live42Day():new Date().toISOString().slice(0,10),cache={};S.cm.add=S.cm.add||{};S.cm.prov51=S.cm.prov51||{};S.cm.jpy51=S.cm.jpy51||{};
     for(const [sym,k,flag] of H51_MAP){let j=cache[sym];
-      if(!j){try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),20000);const r=await fetch('/api/v1/hist?range=2y&sym='+encodeURIComponent(sym),{signal:ac.signal});clearTimeout(tm);j=await r.json();if(!r.ok)throw new Error(j.error||r.status);cache[sym]=j;}catch(e){H51.err=sym+' : '+(e.message||e);continue;}}
+      if(!j){try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),20000);const r=await fetch('/api/v1/hist?v=2&range=2y&sym='+encodeURIComponent(sym),{signal:ac.signal});clearTimeout(tm);j=await r.json();if(!r.ok)throw new Error(j.error||r.status);cache[sym]=j;}catch(e){H51.err=sym+' : '+(e.message||e);continue;}}
       if(!S.cm.h51fix)rep51(sym,j.rows||[]);
       if(k==='jpy51'){(j.rows||[]).forEach(x=>{if(x&&x.d&&x.d<today&&isWk51(x.d)&&typeof x.c==='number'&&x.c>0&&!S.cm.jpy51[x.d]){S.cm.jpy51[x.d]=+x.c.toFixed(4);n++;}});continue;}
       const s=cmSeries(),at=new Map(s.d.map((d,i)=>[d,i])),A=S.cm.add[k]=S.cm.add[k]||{},F=flag?(S.cm.prov51[flag]=S.cm.prov51[flag]||[]):null,FS=F?new Set(F):null;
