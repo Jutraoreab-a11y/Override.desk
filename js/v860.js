@@ -32,3 +32,7 @@ setTimeout(()=>{if(PASSIVE)return;try{
   if(raw&&S.bp&&typeof apply52==='function'&&(lost||(miss&&!localStorage.getItem(rk2)))){const R=JSON.parse(raw);if(R&&R.p&&(!R.name||R.name===S.bp.name)){localStorage.setItem(rk2,'1');apply52(R.p,'restore60');}}
 }catch(e){console.error('v860',e);}},3500);
 })();
+/* v8.62 — texte « Complémentarité et résilience » resté trop court : repris du dernier résultat de complétion conservé pour ce projet */
+setTimeout(()=>{try{if(document.getElementById('tab60'))return;const b=S.bp;if(!b||String(b.teamTxt||'').trim().length>=40)return;
+  const pid=ui.prj_bp||b.name||'x',raw=localStorage.getItem('fomo.d52res.'+pid);if(!raw)return;const R=JSON.parse(raw),t=R&&R.p&&String(R.p.teamTxt||'').trim();
+  if(t&&t.length>=40&&(!R.name||R.name===b.name)){b.teamTxt=t;save();if(typeof recalc==='function')recalc();renderAll();toast('Complémentarité et résilience de l\'équipe complétée');}}catch(e){console.error('v862',e);}},5000);
