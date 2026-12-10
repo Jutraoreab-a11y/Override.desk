@@ -21,7 +21,7 @@ export async function oilRoute(_req: Req, res: Res): Promise<void> {
 
 /* GET /api/v1/spot (op=spot) — v8.41 : comptant or et argent, USD/CNH, DXY et S&P 500 (dernier cours, ouverture, clôture précédente)
    lus sur l'interface publique de TradingView ; la clôture précédente = dernier − variation absolue de la séance. Cache 5 minutes. */
-const SPOT: Array<[string, string]> = [['gold', 'OANDA:XAUUSD'], ['silver', 'TVC:SILVER'], ['cnh', 'FX_IDC:USDCNH'], ['dxy', 'TVC:DXY'], ['spx', 'SP:SPX']];
+const SPOT: Array<[string, string]> = [['gold', 'OANDA:XAUUSD'], ['silver', 'TVC:SILVER'], ['cnh', 'FX_IDC:USDCNH'], ['dxy', 'TVC:DXY'], ['spx', 'SP:SPX'], ['jpy', 'FX_IDC:USDJPY']];
 export async function spotRoute(_req: Req, res: Res): Promise<void> {
   try { const r = await fetch('https://scanner.tradingview.com/global/scan', { method: 'POST', headers: { 'Content-Type': 'application/json', 'User-Agent': 'Mozilla/5.0 FOMO.DESK' },
       body: JSON.stringify({ symbols: { tickers: SPOT.map(x => x[1]) }, columns: ['close', 'open', 'change_abs', 'update_mode'] }) });
@@ -53,11 +53,25 @@ export async function spotRoute(_req: Req, res: Res): Promise<void> {
 
 /* GET /api/v1/hist?sym=GC%3DF (op=hist) — v8.43 : historique quotidien d'un an (ouverture, clôture, volume) lu sur Yahoo Finance
    (point d'accès public query2). Liste fermée de symboles. Cache Vercel 6 heures. */
-const HIST_OK = new Set(['GC=F', 'SI=F', 'BZ=F', 'CL=F', 'DX-Y.NYB', 'CNH=X', '^GSPC']);
+const HIST_OK = new Set(['GC=F', 'SI=F', 'BZ=F', 'CL=F', 'DX-Y.NYB', 'CNH=X', '^GSPC', 'CNY=X', 'JPY=X']);
+/* v8.51 : séries FRED (comptant Brent daté et WTI Cushing publiés par l'EIA), relues en CSV public */
+const FRED_OK = new Set(['DCOILBRENTEU', 'DCOILWTICO']);
+async function fredRows(id: string): Promise<Array<{ d: string; o: null; c: number | null; v: null }>> {
+  const r = await fetch(`https://fred.stlouisfed.org/graph/fredgraph.csv?id=${id}`, { headers: { 'User-Agent': 'Mozilla/5.0 FOMO.DESK' } });
+  if (!r.ok) throw new Error('FRED HTTP ' + r.status);
+  const t = await r.text(), from = new Date(Date.now() - 800 * 864e5).toISOString().slice(0, 10);
+  return t.split('\n').slice(1).map(l => l.trim().split(',')).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x[0]) && x[0] >= from)
+    .map(x => { const v = parseFloat(x[1]); return { d: x[0], o: null, c: isFinite(v) && v > 0 ? v : null, v: null }; });
+}
 export async function histRoute(req: Req, res: Res): Promise<void> {
-  const sym = String(q(req, 'sym') || '');
+  const sym = String(q(req, 'sym') || ''), range = q(req, 'range') === '2y' ? '2y' : '1y';
+  if (sym.startsWith('FRED:') && FRED_OK.has(sym.slice(5))) {
+    try { const rows = await fredRows(sym.slice(5)); res.setHeader('Cache-Control', 's-maxage=21600, stale-while-revalidate=21600');
+      send(res, 200, { at: new Date().toISOString(), sym, src: `https://fred.stlouisfed.org/series/${sym.slice(5)}`, rows }); }
+    catch (e) { send(res, 502, { error: 'historique indisponible : ' + (e instanceof Error ? e.message : String(e)) }); }
+    return; }
   if (!HIST_OK.has(sym)) { send(res, 400, { error: 'symbole non autorisé' }); return; }
-  const url = `https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=1y&interval=1d`;
+  const url = `https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=${range}&interval=1d`;
   try { const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } }); if (!r.ok) throw new Error('Yahoo HTTP ' + r.status);
     const j = await r.json() as { chart?: { result?: Array<{ meta?: { gmtoffset?: number }; timestamp?: number[]; indicators?: { quote?: Array<{ open?: (number | null)[]; close?: (number | null)[]; volume?: (number | null)[] }> } }> } };
     const R = j.chart && j.chart.result && j.chart.result[0]; if (!R || !R.timestamp) throw new Error('réponse vide');
