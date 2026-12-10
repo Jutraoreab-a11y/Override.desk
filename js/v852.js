@@ -126,7 +126,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 
 /* ---- 6. Dossier déjà ouvert (ex. SMEDE) : complétion automatique une fois, si la fiche est remplie et le dossier incomplet ---- */
 setTimeout(()=>{try{const b=S.bp;if(!b||!(typeof bpStarted==='function'&&bpStarted())||b.doss52&&b.doss52.at||S.bpLoad52)return;
-  if(ficheN()>=3&&typeof ficheMiss==='function'&&ficheMiss().length){const k='fomo.d52.'+(ui.prj_bp||b.name);if(Date.now()-(+localStorage.getItem(k)||0)<6*3600e3)return;localStorage.setItem(k,String(Date.now()));rsDoss52('recalc');}}catch(e){console.error('d52 auto',e);}},6000);
+  if(ficheN()>=3&&typeof ficheMiss==='function'&&ficheMiss().length){const k='fomo.d53.'+(ui.prj_bp||b.name);if(Date.now()-(+localStorage.getItem(k)||0)<6*3600e3)return;localStorage.setItem(k,String(Date.now()));rsDoss52('recalc');}}catch(e){console.error('d52 auto',e);}},6000);
 
 /* ---- 7. Lecture des pages : navigateur intégré seulement ---- */
 if(typeof aiPage==='function'&&typeof aiPageBrowser==='function'){aiPage=async function(url){const t=await aiPageBrowser(url);AI.via='browser';return t;};}
