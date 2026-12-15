@@ -64,6 +64,7 @@ function bpCalc(){
   const tamAuto=zi.tam,tam=b.tamOv>0?b.tamOv*1e6:tamAuto,cagr=b.cagrOv>0?b.cagrOv:+zi.cagr.toFixed(2);
   const sam=tam*b.samPct/100,som=sam*b.somPct/100;
   const chS=b.channels.reduce((a,c)=>a+(+c.sh||0),0),cac=chS?b.channels.reduce((a,c)=>a+(+c.sh||0)*(+c.cac||0),0)/chS:0;
+  const prodY=b.churnUnit==='m'&&+b.churnY>0&&!['abo','licence'].includes((b.fiche||{}).revType),cyP=prodY?clamp(+b.churnY,0,100)/100:0;
   const gm=b.gm/100,churn=b.churn/100,amortM=Math.max(1,b.amortY*12),princ=b.loanY>0?b.loan/(b.loanY*12):0;
   const c=[0,+b.clients1];for(let t=2;t<=H;t++)c[t]=c[t-1]*(1+(+b.g[t-2]||0)/100);
   const W=S.bp.mkt&&String(S.bp.mkt.seasApply)==='true'?seasW():Array(12).fill(1/12),FC=[0];W.forEach((w,i)=>FC.push(FC[i]+w));FC[12]=1;
@@ -73,7 +74,7 @@ function bpCalc(){
     const y={t,clients:c[t],rev:0,cogs:0,mkt:0,pers:0,other:0,da:0,int:0,tax:0,capex:0,coll:0,paySup:0,mktC:0,capC:0,vatP:0,inEq:0,inGrant:0,inDebt:0,repay:0,newC:0,ebt:0};
     for(let k=1;k<=12;k++){
       const m=(t-1)*12+k,c0=c[t-1]+(c[t]-c[t-1])*FC[k-1],c1=c[t-1]+(c[t]-c[t-1])*FC[k],avg=(c0+c1)/2;
-      const rev=avg*b.arpu,cogs=rev*(1-gm),nw=Math.max(0,c1-c0+avg*churn),mkt=nw*cac;
+      const rev=avg*b.arpu,cogs=rev*(1-gm),nw=prodY?Math.max(0,c[t]-(1-cyP)*c[t-1])*(FC[k]-FC[k-1]):Math.max(0,c1-c0+avg*churn),mkt=nw*cac;
       const pers=(+b.hc[t-1]||0)*b.salary/12,other=b.other1*(1+b.otherG/100)**(t-1)/12;
       let inEq=0,inGrant=0,inDebt=0;
       if(m===1){inEq+=+b.equity;inGrant=+b.grant;inDebt=+b.loan;loanOut+=+b.loan;}

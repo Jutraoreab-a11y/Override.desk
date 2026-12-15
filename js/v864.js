@@ -14,7 +14,7 @@ function docInfo(){const T={bp:'Business plan',an:'Analyse financière',lbo:'Dos
     else if(ui.tab==='lbo'){const d=typeof lboCur==='function'?lboCur():null;n=d&&(d.name||d.n)||'';}
     else if(ui.tab==='cm')n=typeof CM_ASSETS==='object'?CM_ASSETS[ui.cmA||'brent']:'';
     else if(ui.tab==='sc'){const c=(S.sc.list||[]).find(x=>x.id===ui.sel);n=c?c.n:'';}}catch(e){}
-  let who='';try{const p=typeof prof==='function'?prof():(S.profile||{});who=[p.prenom,p.nom].filter(Boolean).join(' ').trim()||(typeof prenom==='function'?prenom():'');}catch(e){}
+  let who='';try{const p=typeof prof==='function'?prof():(S.profile||{});who=[p.prenom,p.nom].filter(Boolean).join(' ').trim()||(typeof prenom==='function'?prenom():'');if(!who&&typeof FLUX==='object'&&FLUX.session&&FLUX.session.user){const u=FLUX.session.user,m=u.user_metadata||{};who=([m.prenom,m.nom].filter(Boolean).join(' ')||m.full_name||m.name||'').trim();}}catch(e){}
   return{t,n:n||'',who};}
 function cover(){let c=document.getElementById('pcover64');const M=document.getElementById('main');if(!M)return;if(!c){c=document.createElement('section');c.id='pcover64';M.prepend(c);}
   const i=docInfo(),d=new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
