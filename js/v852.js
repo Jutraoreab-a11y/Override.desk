@@ -23,7 +23,7 @@ const OBJ={ventes:'développer les ventes directes',prospects:'générer des pro
 function fromFiche(){const b=S.bp,I=I52(),f=b.fiche||(b.fiche={}),set=[];const put=(lab,get,setv,val)=>{if(val===null||val===undefined||!String(val).trim())return;if(!blank(get()))return;setv(val);set.push([lab,'fiche de renseignements']);};
   put('Ce que l\'on vend',()=>b.whatSell,v=>b.whatSell=v,I.business);
   put('À qui on le vend',()=>f.forWho,v=>f.forWho=v,[I.age&&('Clients de '+I.age),I.interets&&('intéressés par : '+I.interets),I.particularites].filter(Boolean).join(' ; '));
-  put('Avantage injuste (edge)',()=>b.edge,v=>b.edge=v,I.edge);
+  put('Avantage concurrentiel',()=>b.edge,v=>b.edge=v,I.edge);
   put('Objet du business plan',()=>f.besoin,v=>f.besoin=v,I.objectif?`Business plan de lancement de ${I.marque||b.name||'la marque'} : ${OBJ[I.objectif]||I.objectif}${I.localite?' ('+I.localite+')':''}.`:'');
   put('Porteur principal',()=>f.porteur,v=>f.porteur=v,(typeof prenom==='function'&&prenom())||(I.marque||b.name?'Fondateur de '+(I.marque||b.name):''));
   if(I.canal&&BMAP[I.canal]&&(f.bmType==='saas'||!f.bmType)&&!/saas|logiciel/i.test(b.secLbl||'')){f.bmType=BMAP[I.canal];set.push(['Type d\'activité','canal de vente de la fiche']);}

@@ -15,7 +15,7 @@ const ID50=[
     ['objection','Principale objection ou peur du client','a','« Encore un ebook qui ne m\'apprendra rien de concret »'],
     ['particularites','Particularités (facultatif)','a','Salariés qui préparent un projet à côté de leur emploi',1],
     ['concurrents','Mes concurrents (facultatif, 1 à 3)','a','Concurrent 1, concurrent 2, concurrent 3',1],
-    ['edge','Mon edge','a','Méthodes testées, étapes concrètes, modèles prêts à l\'emploi'],
+    ['edge','Avantage concurrentiel','a','Méthodes testées, étapes concrètes, modèles prêts à l\'emploi'],
     ['reputation','Qu\'est-ce qu\'on dit quand on parle de vous ?','a','« Clair, concret, ça m\'a enfin fait passer à l\'action »'],
     ['etude','Mon étude de marché (optionnel)','a','Colle ici tes chiffres ou notes d\'étude de marché',1]]],
   ['3 · Tes moyens et ton ton',[

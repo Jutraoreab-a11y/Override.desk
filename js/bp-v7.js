@@ -123,8 +123,8 @@ function bpTargetCard(r){bpV7Init();const b=S.bp,c=b.cible,price=b.arpu*12,bud=+
 function bpGo(r,AL,SF){const b=S.bp,H=r.H,Hy=r.Y[H-1],k=r.mk,ko=AL.filter(a=>a.l==='ko');
   const dk=1-clamp(+b.privDisc||0,0,90)/100,bear=bpWith(bpScenMod((b.scen||DEF.bp.scen).bear)),bfrD=Hy.bal.bfr/Hy.rev*365,sWc=SF.wc/100*365,arr1=b.clients1*b.arpu*12,vImpl=SF.evs*dk*arr1,post=(+b.preMoney)+(+b.raise),vH=SF.evs*dk*Hy.rev,mult=post>0?vH/post:NaN,irr=isFinite(mult)&&mult>0&&H>1?(mult**(1/(H-1))-1)*100:NaN;
   const C=[
-    {l:'Taille du marché',w:12,s:tamScore(r.tam)>=5?1:tamScore(r.tam)>=3?.5:0,v:`TAM ${big(r.tam)} (${esc(bpScope().G.lab)})`,pos:'marché adressable suffisant',neg:'TAM trop faible pour porter un acteur de taille'},
-    {l:'Croissance du marché',w:8,s:r.cagr>=8?1:r.cagr>=3?.5:0,v:`CAGR ${pct(r.cagr)}`,pos:'marché porteur',neg:'croissance du marché trop faible'},
+    {l:'Taille du marché',w:12,s:tamScore(r.tam)>=5||r.tam>=1e9?1:tamScore(r.tam)>=3?.5:0,v:`TAM ${big(r.tam)} (${esc(bpScope().G.lab)})`,pos:'marché adressable suffisant',neg:'TAM trop faible pour porter un acteur de taille'},
+    {l:'Croissance du marché',w:8,s:r.cagr>0?1:0,v:`CAGR ${pct(r.cagr)}`,pos:r.cagr>=8?'marché porteur':'marché en croissance',neg:'marché en déclin'},
     {l:'Unit economics',w:14,s:r.ratio>=3?1:r.ratio>=1?.5:0,v:`LTV/CAC ${nf(r.ratio,1)}×`,pos:'chaque client rapporte plus de 3 fois son coût d\'acquisition',neg:'LTV/CAC sous 3× : acquisition trop chère ou rétention insuffisante'},
     {l:'Remboursement du CAC',w:5,s:r.payback<=18?1:r.payback<=24?.5:0,v:`${nf(r.payback,0)} mois`,pos:'CAC remboursé rapidement',neg:'CAC remboursé trop lentement'},
     {l:'Point mort EBITDA',w:10,s:r.be&&r.be.t<=3?1:r.be?.5:0,v:r.be?'année '+r.be.t:'non atteint',pos:'rentabilité opérationnelle rapide',neg:r.be?'point mort tardif':'EBITDA négatif sur tout l\'horizon'},
@@ -132,20 +132,20 @@ function bpGo(r,AL,SF){const b=S.bp,H=r.H,Hy=r.Y[H-1],k=r.mk,ko=AL.filter(a=>a.l
     {l:'BFR',w:6,s:bfrD<=sWc?1:bfrD<=sWc*1.5?.5:0,v:`${nf(bfrD,0)} j de CA (secteur ${nf(sWc,0)} j)`,pos:'BFR maîtrisé',neg:'BFR trop lourd par rapport au secteur'},
     {l:'Marge EBITDA',w:6,s:Hy.em>SF.ebm+20?.5:Hy.em>=SF.ebm?1:Hy.em>=SF.ebm*.5?.5:0,v:`${pct(Hy.em,0)} en A${H} (secteur ${pct(SF.ebm,0)})`,pos:'marge au niveau du secteur',neg:Hy.em>SF.ebm+20?'marge très supérieure au secteur : hypothèse à démontrer':'marge inférieure au secteur'},
     {l:'Capture du SOM',w:8,s:r.somShare<=50?1:r.somShare<=100?.5:0,v:`${pct(r.somShare,1)} du SOM en A${H}`,pos:'objectif de CA réaliste au regard du marché obtenable',neg:'objectif de CA trop agressif au regard du marché obtenable'},
-    {l:'Tamis FOMO.DESK',w:7,s:k.passN/4,v:`${k.passN}/4 filtres`,pos:'liquidité, catalyseur et marge de sécurité validés',neg:'un ou plusieurs filtres amont non franchis'},
+    {l:'Tamis FOMO.DESK',w:k.nF?7:0,s:k.nF?k.passN/k.nF:0,v:k.nF<4?`${k.passN}/${k.nF} filtres renseignés (${4-k.nF} à compléter)`:`${k.passN}/4 filtres`,pos:'liquidité, catalyseur et marge de sécurité validés',neg:'un ou plusieurs filtres amont non franchis'},
     {l:'Scénario défavorable',w:8,s:bear.min.cash>=0?1:bear.min.cash>=r.min.cash-Math.abs(+b.raise||0)*0.2?.5:0,v:`point bas ${big(bear.min.cash)}`,pos:'le plan reste financé si prix, rétention, acquisition et croissance se dégradent ensemble',neg:'le plan n\'est plus financé en scénario défavorable : marge de sécurité insuffisante'},
     {l:'ROI investisseur',w:10,s:mult>=5?1:mult>=3?.5:0,v:isFinite(mult)?`${nf(mult,1)}× en A${H}${isFinite(irr)?', TRI '+pct(irr,0):''}`:'—',pos:'multiple de sortie élevé au multiple VE/CA du secteur après décote',neg:'multiple de sortie insuffisant pour le risque pris'}];
   const tw=sum(C.map(c=>c.w)),score=Math.round(sum(C.map(c=>c.w*c.s))/tw*100);
   const verdict=ko.length?['ko','NO-GO','Points bloquants à lever avant tout engagement']:score>=70&&bear.min.cash<0?['am','GO SOUS CONDITIONS',`Score de ${score}/100, mais le plan n'est plus financé en scénario défavorable (besoin de ${big(-bear.min.cash)}) : sécuriser cette marge avant d'investir`]:score>=70?['ok','GO','Le dossier réunit les conditions d\'un investissement']:score>=50?['am','GO SOUS CONDITIONS','Investissable si les réserves ci-dessous sont levées']:['ko','NO-GO','Le couple rendement-risque ne justifie pas l\'investissement'];
   return{C,score,verdict,ko,mult,irr,vH,post,bear};}
-function bpGoCard(r,AL,SF){const b=S.bp,G=bpGo(r,AL,SF),pos=G.C.filter(c=>c.s>=1),neg=G.C.filter(c=>c.s<1);
+function bpGoCard(r,AL,SF){const b=S.bp,G=bpGo(r,AL,SF),pos=G.C.filter(c=>c.w>0&&c.s>=1),neg=G.C.filter(c=>c.w>0&&c.s<1);
   return`<div class="card s12 gocard ${G.verdict[0]}"><div class="go-h">
       <div class="go-v"><span class="lb">Verdict d'arbitrage</span><b>${G.verdict[1]}</b><span>${G.verdict[2]}</span></div>
       ${gauge({l:'Score global du terminal',v:G.score,ref:70,max:100,fmt:v=>nf(v,0)+' / 100',refL:'',sub:'seuil GO à 70'})}
       <div class="go-k"><div><span>ROI implicite</span><b>${isFinite(G.mult)?nf(G.mult,1)+'×':'—'}</b><em>valeur A${r.H} (VE/CA secteur après décote) ÷ post-money ${big(G.post)}</em></div><div><span>TRI implicite</span><b>${isFinite(G.irr)?pct(G.irr,0):'—'}</b><em>entrée en A1, sortie en A${r.H}</em></div><div><span>Points bloquants</span><b class="${G.ko.length?'down':''}">${G.ko.length}</b><em>issus des contrôles du modèle</em></div></div></div>
     <div class="grid" style="margin-top:8px">
       <div class="s6" style="min-width:0"><h3 class="h3 up">Pourquoi on y va</h3><ul class="gol">${pos.map(c=>`<li><b>${c.l}</b> · ${c.v} : ${c.pos}.</li>`).join('')||'<li class="meta">Aucun critère pleinement validé.</li>'}
-        ${String(b.edge||'').trim()?`<li><b>Edge</b> · ${esc(b.edge)}</li>`:''}</ul></div>
+        ${String(b.edge||'').trim()?`<li><b>Avantage concurrentiel</b> · ${esc(b.edge)}</li>`:''}</ul></div>
       <div class="s6" style="min-width:0"><h3 class="h3 down">Pourquoi on n'y va pas</h3><ul class="gol">${G.ko.map(a=>`<li><span class="tag ko">Bloquant</span> ${a.t}</li>`).join('')}${neg.map(c=>`<li><b>${c.l}</b> · ${c.v} : ${c.neg}.</li>`).join('')||(G.ko.length?'':'<li class="meta">Aucune réserve sur les critères du terminal.</li>')}</ul></div></div>
     <div class="tw" style="margin-top:6px"><table class="tbl"><thead><tr><th>Critère</th><th>Mesure</th><th class="n">Poids</th><th>Note</th></tr></thead><tbody>${G.C.map(c=>`<tr><td>${c.l}</td><td>${c.v}</td><td class="n">${c.w}</td><td><span class="tag ${c.s>=1?'ok':c.s>0?'am':'ko'}">${c.s>=1?'validé':c.s>0?'partiel':'non validé'}</span></td></tr>`).join('')}</tbody></table></div>
     <div class="lb" style="margin-top:10px">Avis de l'analyste</div>${fld('bp.goNote','a',{rows:3,al:"Avis de l'analyste",ph:'Conclusion argumentée : thèse, conditions préalables, prochaines étapes'})}
@@ -185,7 +185,7 @@ function bpValCard(r){const b=S.bp,V=bpVal(r),H=r.H,pm=+b.preMoney||0,ct=b.capTa
         <p class="note">Repères de rendement exigé par le capital-risque : 40 à 60 % en amorçage, 30 à 40 % en série A, 20 à 30 % pour une société rentable (fourchettes usuelles de la littérature, à adapter au stade et au risque).</p>
         ${ct.length?`<h3 class="h3">Table de capitalisation après la levée</h3><div class="tw"><table class="tbl"><thead><tr><th>Associé</th><th class="n">Avant</th><th class="n">Après</th></tr></thead><tbody>${ct.map(c=>`<tr><td>${esc(c.n)}</td><td class="n">${pct(+c.pct,1)}</td><td class="n">${pct((+c.pct)*(1-(isFinite(V.inv)?V.inv:0)),1)}</td></tr>`).join('')}<tr class="tot"><td>Nouvel investisseur</td><td class="n">—</td><td class="n">${pct(V.inv*100,1)}</td></tr></tbody></table></div>`:''}</div></div></div>`;}
 /* Scénarios défavorable / central / favorable */
-function bpScenMod(sc){return B=>{B.arpu=(+B.arpu)*(1+sc.arpu/100);B.churn=(+B.churn)*(1+sc.churn/100);(B.channels||[]).forEach(c=>c.cac=(+c.cac)*(1+sc.cac/100));B.g=(B.g||[]).map(g=>(+g)*(1+sc.g/100));B.clients1=(+B.clients1)*(1+sc.g/100);};}
+function bpScenMod(sc){return B=>{B.arpu=(+B.arpu)*(1+sc.arpu/100);B.churn=(+B.churn)*(1+sc.churn/100);if(+B.churnY>0)B.churnY=Math.min(99,(+B.churnY)*(1+sc.churn/100));(B.channels||[]).forEach(c=>c.cac=(+c.cac)*(1+sc.cac/100));B.g=(B.g||[]).map(g=>(+g)*(1+sc.g/100));B.clients1=(+B.clients1)*(1+sc.g/100);};}
 function bpScen(){const b=S.bp,sc=b.scen||DEF.bp.scen;return[['Défavorable',sc.bear,'bear'],['Central',null,'base'],['Favorable',sc.bull,'bull']].map(([l,m,k])=>{const r=m?bpWith(bpScenMod(m)):bpCalc(),Hy=r.Y[r.H-1];
   return{l,k,m,r,rev:Hy.rev,eb:Hy.ebitda,em:Hy.em,min:r.min.cash,be:r.be?r.be.t:null,ltv:r.ratio,val:bpVal(r).pre};});}
 function bpScenCard(r){const L=bpScen(),H=r.H,P=(k,f,lab)=>`${fld(`bp.scen.${k}.${f}`,'n',{al:lab})}`;
@@ -204,7 +204,7 @@ function bpScenCard(r){const L=bpScen(),H=r.H,P=(k,f,lab)=>`${fld(`bp.scen.${k}.
       <tr><td>Valeur DCF</td>${L.map(x=>`<td class="n">${big(x.val)}</td>`).join('')}</tr></tbody></table></div>
     <p class="note">${L[0].min<0?`<b class="down">En scénario défavorable, il manque ${big(-L[0].min)} de financement</b> : prévoir une marge de sécurité dans la levée ou un plan de réduction des coûts déclenchable.`:'Le plan reste financé en scénario défavorable.'}</p></div>`;}
 /* Sensibilités univariées (tornade) */
-const BP_SENS=[['Prix moyen (ARPU)',(B,d)=>B.arpu*=1+d*.2,'± 20 %'],['Churn mensuel',(B,d)=>B.churn*=1+d*.5,'± 50 %'],['CAC',(B,d)=>(B.channels||[]).forEach(c=>c.cac*=1+d*.25),'± 25 %'],
+const BP_SENS=[['Prix moyen (panier ou ARPU)',(B,d)=>B.arpu*=1+d*.2,'± 20 %'],['Taux de perte de clients',(B,d)=>{B.churn*=1+d*.5;if(+B.churnY>0)B.churnY=Math.min(99,B.churnY*(1+d*.5));},'± 50 %'],['CAC',(B,d)=>(B.channels||[]).forEach(c=>c.cac*=1+d*.25),'± 25 %'],
   ['Croissance du parc',(B,d)=>B.g=(B.g||[]).map(g=>g*(1+d*.25)),'± 25 %'],['Clients en année 1',(B,d)=>B.clients1*=1+d*.25,'± 25 %'],['Marge brute',(B,d)=>B.gm=clamp(+B.gm+d*10,0,100),'± 10 pts'],['Salaire chargé',(B,d)=>B.salary*=1+d*.1,'± 10 %'],['Délai clients (DSO)',(B,d)=>B.dso=Math.max(0,+B.dso*(1+d*.5)),'± 50 %']];
 const BP_OUT={cash:['Point bas de trésorerie',r=>r.min.cash],eb:['EBITDA de la dernière année',r=>r.Y[r.H-1].ebitda],val:['Valeur DCF',r=>bpVal(r).pre]};
 function bpTornCard(r){const k=BP_OUT[ui.tornK]?ui.tornK:'cash',[lab,f]=BP_OUT[k],base=f(r);

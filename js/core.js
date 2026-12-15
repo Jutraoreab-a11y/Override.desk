@@ -65,7 +65,7 @@ function lin(p,t='n',o={}){const v=getP(S,p);
   return`<input class="f lf${isN?' num':''}${o.req&&(v===''||v===null||v===undefined)?' miss':''}" data-lk="${p}" data-lt="${t}" ${isN?'inputmode="decimal"':''} type="${t==='d'?'date':t==='m'?'month':'text'}" value="${esc(v===null||v===undefined?'':v)}" aria-label="${esc(o.al||p)}" placeholder="${esc(o.ph||'')}"${o.style?` style="${o.style}"`:''}${o.live?' data-live="1"':''}>`;}
 const LF=(label,p,t='n',o={})=>`<label class="fld"><span class="lb">${label}${o.req?' <b class="req">*</b>':''}</span><span class="fv">${lin(p,t,Object.assign({al:label},o))}${o.u?`<em class="u">${o.u}</em>`:''}</span></label>`;
 const F=(label,p,t='n',o={})=>`<label class="fld"><span class="lb">${label}</span><span class="fv">${fld(p,t,Object.assign({al:label},o))}${o.u?`<em class="u">${o.u}</em>`:''}</span></label>`;
-const srcTag=(v,lab)=>(v||'').trim()?`<span class="tag ok">Sourcé</span>`:`<span class="tag am">${lab||'À sourcer'}</span>`;
+const srcTag=(v,lab)=>{const t=String(v||'').trim();if(!t)return`<span class="tag ko">${lab||'Non sourcé'}</span>`;if(/^Répartition uniforme/i.test(t))return'<span class="tag ko">Non sourcé — répartition uniforme par défaut (8,33 %/mois)</span>';if(/^Hypothèse/i.test(t))return'<span class="tag am">Hypothèse utilisateur</span>';return'<span class="tag ok">Sourcé</span>';};
 
 /* ============ Graphiques SVG ============ */
 function scatter(pts,o){

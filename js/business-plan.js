@@ -1,5 +1,7 @@
 /* ---- Étude de marché ---- */
 function seasW(){const m=S.bp.mkt,raw=(m.seas||[]).map(v=>Math.max(0,+v||0)),t=sum(raw);return raw.length===12&&t>0?raw.map(v=>v/t):Array(12).fill(1/12);}
+const bpEc=b=>{const f=(b&&b.fiche)||{};return !['abo','licence'].includes(f.revType)&&(f.revType==='vente'||['ecom','negoce','retail','market','indus'].includes(f.bmType));};
+const bpC0=b=>{const R=b.real||{},rv=+R.rev||0;if(!(rv>0))return 0;if(+R.clients>0)return +R.clients;const y=bpEc(b)?(+b.aov||+b.arpu*12)*(+b.freq||1):+b.arpu*12;return y>0?rv/y:0;};
 function tamScore(tam){return clamp((Math.log10(Math.max(tam,1)/1e9)+0.7)*3.5,0,10);}
 function bpScope(){const G=geoAgg(S.bp.scope||'K:France'),B=geoAgg(S.bp.mkt.base||'K:France');return{G,B,fac:G.gdp/B.gdp,same:G.key===B.key};}
 function bpZone(){const G=geoAgg(S.bp.scope||'K:France');return{l:G.lab,s:G.share,src:"FMI, World Economic Outlook, PIB "+(G.yr||2026)+" en dollars courants (part du PIB mondial)"};}
@@ -7,7 +9,7 @@ function geoSel(path,o={}){const v=getP(S,path)||'W',op=(k,l)=>`<option value="$
   let h=`<select class="f lf" data-lk="${path}" data-lt="s" aria-label="${esc(o.al||'Périmètre géographique')}" style="${o.style||''}">${op('W','Monde')}<optgroup label="Continents et régions">${Object.entries(GEO_CONT).map(([k,l])=>op('C:'+k,l)).join('')}${op('EU27','Union européenne (27)')}</optgroup>`;
   Object.entries(GEO_CONT).forEach(([k,l])=>{h+=`<optgroup label="${esc(l)}">${GEO.filter(c=>c[1]===k).map(c=>c[0]).sort((a,b)=>a.localeCompare(b,'fr')).map(n=>op('K:'+n,n)).join('')}</optgroup>`;});
   return h+'</select>';}
-const FICHE=[['Nom du projet','bp.name'],['Porteur principal','bp.fiche.porteur'],['Stade','bp.fiche.stade'],['Secteur','bp.sector'],['Zone géographique','bp.scope'],['Type d\'activité','bp.fiche.bmType'],['Mode de rémunération','bp.fiche.revType'],['Ce que l\'on vend','bp.whatSell',30],['À qui on le vend','bp.fiche.forWho',30],['Avantage injuste (edge)','bp.edge',30],['Objet du business plan','bp.fiche.besoin',15],['Prix moyen mensuel par client','bp.arpu'],['Clients en année 1','bp.clients1'],['Année de démarrage','bp.startY']];
+const FICHE=[['Nom du projet','bp.name'],['Porteur principal','bp.fiche.porteur'],['Stade','bp.fiche.stade'],['Secteur','bp.sector'],['Zone géographique','bp.scope'],['Type d\'activité','bp.fiche.bmType'],['Mode de rémunération','bp.fiche.revType'],['Ce que l\'on vend','bp.whatSell',30],['À qui on le vend','bp.fiche.forWho',30],['Avantage concurrentiel','bp.edge',30],['Objet du business plan','bp.fiche.besoin',15],['Prix moyen mensuel par client','bp.arpu'],['Clients en année 1','bp.clients1'],['Année de démarrage','bp.startY']];
 function ficheMiss(){const b=S.bp,m=FICHE.filter(([l,p,n])=>{const v=getP(S,p);return v===null||v===undefined||String(v).trim()===''||(n&&String(v).trim().length<n)||(typeof v==='number'&&!(v>0));}).map(x=>x[0]);
   if(!b.team.length||!b.team.some(x=>String(x.p||'').trim().length>=40))m.push('Parcours des fondateurs (section 2)');
   if(String(b.teamTxt||'').trim().length<40)m.push('Complémentarité et résilience de l\'équipe');return m;}
@@ -23,9 +25,9 @@ function mkCalc(r){
   const comp=b.comp,svT=sum(comp.map(c=>c.sv)),sqT=sum(comp.map(c=>c.sq)),leader=[...comp].sort((a,c)=>(+c.sv||0)-(+a.sv||0))[0];
   const pts=b.ptypes,top=[...pts].sort((a,c)=>(+c.sv||0)-(+a.sv||0))[0],regT=sum(m.regions.map(x=>x.sh));
   const vw=b.vw,opt=Math.sqrt((+vw.ch)*(+vw.ex));
-  const T=b.tamis,sizeS=Math.round((tamScore(r.tam)+clamp(r.cagr/2,0,10))/2*10)/10;
+  const T=b.tamis,tS=r.tam>=1e9?Math.max(6,tamScore(r.tam)):tamScore(r.tam),gS=r.cagr>0?clamp(5+r.cagr/2,5,10):0,sizeS=Math.round((tS+gS)/2*10)/10;
   const filt=[['Liquidité',+T.liq,T.liqTxt],['Catalyseur',+T.cat,T.catTxt],['Concurrence',+T.conc,T.concTxt],['Taille de marché',sizeS,`TAM ${big(r.tam)}, CAGR ${pct(r.cagr)} (calcul automatique).`]];
-  return{sc,h,n,last,yoyV,yoyQ,cagrV,cagrQ,unitP,W,proj,svT,sqT,leader,top,regT,opt,filt,sizeS,passN:filt.filter(f=>f[1]>=S.sc.min).length};
+  return{sc,h,n,last,yoyV,yoyQ,cagrV,cagrQ,unitP,W,proj,svT,sqT,leader,top,regT,opt,filt,sizeS,passN:filt.filter(f=>f[1]>=S.sc.min).length,nF:filt.filter(f=>+f[1]>0||String(f[2]||'').trim()).length};
 }
 function vwChart(vw,marks){
   if(!(+vw.te>0))return'<p class="note">Renseignez les quatre seuils de prix de votre enquête (trop bon marché, bon marché, cher, trop cher) pour afficher le mapping.</p>';
@@ -66,7 +68,7 @@ function bpCalc(){
   const chS=b.channels.reduce((a,c)=>a+(+c.sh||0),0),cac=chS?b.channels.reduce((a,c)=>a+(+c.sh||0)*(+c.cac||0),0)/chS:0;
   const prodY=b.churnUnit==='m'&&+b.churnY>0&&!['abo','licence'].includes((b.fiche||{}).revType),cyP=prodY?clamp(+b.churnY,0,100)/100:0;
   const gm=b.gm/100,churn=b.churn/100,amortM=Math.max(1,b.amortY*12),princ=b.loanY>0?b.loan/(b.loanY*12):0;
-  const c=[0,+b.clients1];for(let t=2;t<=H;t++)c[t]=c[t-1]*(1+(+b.g[t-2]||0)/100);
+  const c=[bpC0(b),+b.clients1];for(let t=2;t<=H;t++)c[t]=c[t-1]*(1+(+b.g[t-2]||0)/100);
   const W=S.bp.mkt&&String(S.bp.mkt.seasApply)==='true'?seasW():Array(12).fill(1/12),FC=[0];W.forEach((w,i)=>FC.push(FC[i]+w));FC[12]=1;
   const M=[],Y=[],capexL=[];
   let vatPos=0,cash=0,loanOut=0,rec=0,pay=0,capital=0,grantEq=0,retained=0,lossCF=0,capCum=0,daCum=0,prevBFR=0;
@@ -118,7 +120,7 @@ function bpCalc(){
 function bpAlerts(r){
   const b=S.bp,A=[],add=(l,t)=>A.push({l,t}),Hy=r.Y[r.H-1];
   const mlab=x=>`mois ${x.k} de l'année ${x.t}`;
-  const fm=ficheMiss();if(fm.length)add('ko',`Fiche de renseignements incomplète (${fm.length} élément${fm.length>1?'s':''} : ${fm.slice(0,4).join(', ')}${fm.length>4?'…':''}) : le business plan n'est pas qualifié tant qu'elle n'est pas remplie.`);
+  const fm=ficheMiss();if(fm.length)add('td',`Fiche de renseignements incomplète (${fm.length} élément${fm.length>1?'s':''} : ${fm.slice(0,4).join(', ')}${fm.length>4?'…':''}) .`);
   if(r.ltv<r.cac)add('ko',`Modèle non viable en l'état : LTV de ${big(r.ltv)} inférieure au CAC de ${big(r.cac)}.`);
   else if(r.ratio<3)add('am',`LTV/CAC de ${nf(r.ratio,1)}× sous le seuil institutionnel de 3×.`);
   if(r.min.cash<0)add('ko',`⚠️ Risque de rupture de trésorerie : solde de ${big(r.min.cash)} au ${mlab(r.min)}. Financement manquant : ${big(-r.min.cash)}.`);
@@ -126,7 +128,7 @@ function bpAlerts(r){
   if(Hy.rev>r.som)add('ko',`CA de l'année ${r.H} (${big(Hy.rev)}) supérieur au marché obtenable (SOM ${big(r.som)}).`);
   else if(r.somShare>50)add('am',`Le CA de l'année ${r.H} capte ${pct(r.somShare,0)} du SOM : part de marché agressive.`);
   b.g.slice(0,r.H-1).forEach((g,i)=>{if(g>300)add('am',`Croissance du parc de ${pct(g,0)} en année ${i+2} : à adosser à un pipeline signé.`);});
-  if(b.gm>r.s.gm+15)add('am',`Marge brute de ${pct(b.gm,0)} supérieure de plus de 15 points à la référence sectorielle (${pct(r.s.gm,0)}).`);
+  if(b.gm>r.s.gm+15)add('ok',`Marge brute de ${pct(b.gm,0)}, supérieure à la référence sectorielle (${pct(r.s.gm,0)}) : point fort, à confirmer par les prix fournisseurs.`);
   if(r.payback>24)add('am',`Remboursement du CAC en ${nf(r.payback,0)} mois, au-delà de 24 mois.`);
   if(!r.be)add('am',`EBITDA négatif sur tout l'horizon de ${r.H} ans.`);
   const maxP=Math.max(0,...b.offers.map(o=>+o.p||0));if(maxP&&b.arpu>maxP)add('am',`ARPU de ${big(b.arpu)} supérieur au prix de l'offre la plus chère (${big(maxP)}).`);
@@ -143,14 +145,14 @@ function bpAlerts(r){
   b.offers.forEach(o=>{if(+o.p>+b.vw.te)add('am',`Offre « ${esc(o.n)} » au-dessus du seuil de rejet pour prix trop élevé (${nf(+b.vw.te,0)} €).`);});
   if(Math.abs(+b.arpu-+b.priceRec)/(+b.priceRec||1)>.15)add('am',`ARPU du modèle (${big(+b.arpu)}) éloigné de plus de 15 % du prix recommandé (${big(+b.priceRec)}).`);
   if(isFinite(k.unitP)&&b.arpu*12>k.unitP*3)add('am',`Prix annuel (${big(b.arpu*12)}) plus de trois fois supérieur au prix moyen observé sur le marché (${big(k.unitP)} par unité et par an).`);
-  k.filt.forEach(f=>{if(f[1]<S.sc.min)add('am',`Le projet ne passe pas le filtre « ${f[0]} » (${nf(f[1],1)}/10, seuil ${S.sc.min}).`);});
+  k.filt.forEach(f=>{if(!(+f[1]>0)&&!String(f[2]||'').trim())add('td',`Filtre « ${f[0]} » : note et justification à compléter.`);else if(f[1]<S.sc.min)add('am',`Le projet ne passe pas le filtre « ${f[0]} » (${nf(f[1],1)}/10, seuil ${S.sc.min}).`);});
   const SF=DAMO[b.sector]||DAMO.saas,PO=b.porter.length?sum(b.porter.map(f=>+f.s||0))/b.porter.length:NaN;
   if(PO>=4)add('am',`Intensité concurrentielle forte (5 forces de Porter : ${nf(PO,1)}/5).`);
   if(Hy.em>SF.ebm+20)add('am',`Marge EBITDA de l'année ${r.H} (${pct(Hy.em,0)}) supérieure de plus de 20 points à la moyenne du secteur (${pct(SF.ebm,0)}).`);
   {const dk=1-clamp(+b.privDisc||0,0,90)/100,vi=SF.evs*dk*b.clients1*b.arpu*12;if(+b.preMoney>2*vi)add('am',`Pre-money visé (${big(+b.preMoney)}) supérieur à 2 fois la valeur implicite au multiple VE/CA du secteur après décote de taille et d'illiquidité (${big(vi)}).`);}
 
   REG.forEach(([lab,,k,ps])=>{const j=(b.just[k]||'').trim();
-    if(!j)add('ko',`Hypothèse « ${lab} » sans justification.`);
+    if(!j)add('td',`Hypothèse « ${lab} » : justification à compléter ou à sourcer.`);
     else if(isOv(ps)&&j===DEF.bp.just[k])add('am',`Hypothèse « ${lab} » forcée sans mise à jour de sa justification.`);});
   return A;
 }
@@ -189,13 +191,13 @@ function cashChart(M){
 function renderBP(){
   const b=S.bp,r=bpCalc(),E=ui.edit,H=r.H,Yr=r.Y,AL=bpAlerts(r);
   const ko=AL.filter(a=>a.l==='ko'),st=ko.length?['ko','Modèle non viable en l\'état']:AL.length?['am','Modèle cohérent sous réserves']:['ok','Modèle cohérent'];
-  const head=Yr.map(y=>'A'+y.t),sectOpts=Object.fromEntries(Object.entries(SECT).map(([k,v])=>[k,v.l])),zoneOpts=Object.fromEntries(Object.entries(ZONE).map(([k,v])=>[k,v.l]));
+  const head=Yr.map(y=>b.real&&+b.real.y?String(+b.real.y+y.t):'A'+y.t),sectOpts=Object.fromEntries(Object.entries(SECT).map(([k,v])=>[k,v.l])),zoneOpts=Object.fromEntries(Object.entries(ZONE).map(([k,v])=>[k,v.l]));
   const Hy=Yr[H-1],ty=Math.min(H,Math.max(1,+ui.ty||1)),MY=r.M.filter(x=>x.t===ty);
   const cmt=(k,auto)=>`<div class="cmt"><span class="lb">Commentaire</span><p class="note" style="margin:2px 0 4px">${auto}</p>${ui.edit||String(b.cmt&&b.cmt[k]||'').trim()?fld('bp.cmt.'+k,'a',{rows:2,al:'Commentaire'}):''}</div>`;
   const SEC={},sec=(n,t,body)=>{SEC[n]={t,body};return`@@S${n}@@`;};
   const secH=(n,id,t,body)=>`<section class="bps" id="bp-s${n}"><div class="bph"><span class="bpn">${String(n).padStart(2,'0')}</span><h2>${t}</h2></div><div class="grid">${body}</div></section>`;
   const T=(label,p,rows=3)=>`<div class="fld"><span class="lb">${label}</span>${fld(p,'a',{rows,al:label})}</div>`;
-  const verdict=`<div class="verdict ${st[0]}"><div class="vh">${st[1]}</div>${AL.length?`<ul class="diag">${AL.map(a=>`<li><span class="tag ${a.l}">${a.l==='ko'?'Bloquant':'Réserve'}</span> ${a.t}</li>`).join('')}</ul>`:'<p class="note" style="margin:6px 0 0">Aucune incohérence détectée sur les hypothèses saisies.</p>'}</div>`;
+  const verdict=`<div class="verdict ${st[0]}"><div class="vh">${st[1]}</div>${AL.length?`<ul class="diag">${AL.map(a=>`<li><span class="tag ${a.l==='td'?'am':a.l}">${{ko:'Bloquant',ok:'Point fort',td:'À compléter / sourcer'}[a.l]||'Réserve'}</span> ${a.t}</li>`).join('')}</ul>`:'<p class="note" style="margin:6px 0 0">Aucune incohérence détectée sur les hypothèses saisies.</p>'}</div>`;
   const sumTxt=`${esc(b.name)} vise ${big(Hy.rev)} de chiffre d'affaires en année ${H}, soit ${pct(r.somShare,1)} du marché obtenable. ${r.be?`L'EBITDA devient positif en année ${r.be.t}.`:`L'EBITDA reste négatif sur ${H} ans.`} Le plan mobilise ${big(r.funding)} de financements (apports ${big(+b.equity)}, levée ${big(+b.raise)} au mois ${b.raiseM}, emprunt ${big(+b.loan)}, aides ${big(+b.grant)}). Point bas de trésorerie : ${big(r.min.cash)} au mois ${r.min.k} de l'année ${r.min.t}.`;
   const regRows=REG.map(([lab,val,k,ps])=>{const j=(b.just[k]||'').trim(),ov=isOv(ps),stt=!j?['ko','Non justifiée']:ov&&j===DEF.bp.just[k]?['am','À mettre à jour']:['ok','Justifiée'];
     return `<tr><td>${lab}${ov?' <span class="tag am">forcé</span>':''}</td><td><span class="fv" style="flex-wrap:wrap">${val(H,r)}</span></td><td style="min-width:240px">${fld('bp.just.'+k,'a',{rows:2,al:'Justification '+lab})}</td><td><span class="tag ${stt[0]}">${stt[1]}</span></td></tr>`;}).join('');
@@ -221,7 +223,7 @@ function renderBP(){
     <div class="card s4"><h2>Objet et financement</h2><div class="fields one">${LF('Objet du business plan','bp.fiche.besoin','a',{rows:3,req:1})}${LF('Montant de la levée','bp.raise','n',{u:'€'})}${LF('Apports des fondateurs','bp.equity','n',{u:'€'})}${LF('Horizon du prévisionnel','bp.h','s',{opts:{'3':'3 ans','4':'4 ans','5':'5 ans'}})}</div></div>
     <div class="card s4"><h2>Que vend-on ? <b class="req">*</b></h2>${lin('bp.whatSell','a',{rows:4,al:"Ce que l'on vend",ph:"Le produit ou service exact, sans jargon"})}</div>
     <div class="card s4"><h2>À qui le vend-on ? <b class="req">*</b></h2>${lin(f+'.forWho','a',{rows:4,al:'À qui',ph:'Type de client, taille, acheteur et décideur'})}</div>
-    <div class="card s4"><h2>Avantage injuste (edge) <b class="req">*</b></h2>${lin('bp.edge','a',{rows:4,al:'Avantage injuste',ph:'Ce que les concurrents ne peuvent pas copier rapidement'})}</div>
+    <div class="card s4"><h2>Avantage concurrentiel <b class="req">*</b></h2>${lin('bp.edge','a',{rows:4,al:'Avantage injuste',ph:'Ce que les concurrents ne peuvent pas copier rapidement'})}</div>
   </div></section>`;})()}
   ${sec(1,'Executive summary et nature de l\'offre',`
     <div class="card s12">${verdict}</div>
@@ -230,8 +232,8 @@ function renderBP(){
       <div class="bmq">
         <div><span class="lb">Que vend-on ?</span><p>${esc(b.whatSell)||'<span class="meta">à renseigner dans la fiche</span>'}</p></div>
         <div><span class="lb">À qui ?</span><p>${esc(b.fiche.forWho)||'<span class="meta">à renseigner dans la fiche</span>'}</p></div>
-        <div><span class="lb">Business model exact</span><p><b>${esc(BM_TYPES[b.fiche.bmType]||'à préciser')}</b> · ${esc(REV_TYPES[b.fiche.revType]||'à préciser')}<br>Prix moyen ${big(+b.arpu)} par client et par mois ; grille : ${b.offers.map(o=>`${esc(o.n)} ${big(+o.p)}`).join(', ')}.<br>Marge brute ${pct(+b.gm,0)}, churn ${pct(+b.churn,1)} par mois.</p></div>
-        <div><span class="lb">Avantage injuste (edge)</span><p>${esc(b.edge)||'<span class="meta">à renseigner</span>'}</p></div>
+        <div><span class="lb">Business model exact</span><p><b>${esc(BM_TYPES[b.fiche.bmType]||'à préciser')}</b> · ${esc(REV_TYPES[b.fiche.revType]||'à préciser')}<br>${bpEc(b)?`Panier moyen ${big(+b.aov||+b.arpu*12)} ; ${nf(+b.freq||1,1)} achat(s) par client et par an`:`Prix moyen ${big(+b.arpu)} par client et par mois`}${b.offers.length?` ; grille : ${b.offers.map(o=>`${esc(o.n)} ${big(+o.p)}`).join(', ')}`:''}.<br>Marge brute ${pct(+b.gm,0)}, ${bpEc(b)?`réachat annuel ${pct(+b.rebuy||100-(+b.churnY||0),0)}`:`churn ${pct(+b.churn,1)} par mois`}.</p></div>
+        <div><span class="lb">Avantage concurrentiel</span><p>${esc(b.edge)||'<span class="meta">à renseigner</span>'}</p></div>
         <div><span class="lb">Stade et objet</span><p>${esc(STAGES[b.fiche.stade]||'')}. ${esc(b.fiche.besoin)}</p></div>
       </div></div>
     <div class="card s12"><h2>Nature de l'offre : ce que l'on vend</h2>${fld('bp.whatSell','a',{rows:3,al:"Ce que l'on vend"})}</div>
@@ -246,7 +248,7 @@ function renderBP(){
     </div>
     <p class="lead">${sumTxt}</p>
     ${T('Synthèse du projet et de l\'enjeu','bp.summary',4)}
-    <div style="margin-top:10px">${T('Avantage injuste (edge)','bp.edge',3)}</div></div>`)}
+    <div style="margin-top:10px">${T('Avantage concurrentiel','bp.edge',3)}</div></div>`)}
   ${sec(2,'Le porteur de projet, son équipe et la structure juridique',`
     <div class="card s12"><h2>Motivations : pourquoi lancer ce projet</h2>${fld('bp.motiv','a',{rows:3,al:'Motivations'})}</div>
     <div class="card s8"><h2>Équipe fondatrice et clés</h2>${etable('bp.team',[['n','Nom','t','width:140px'],['r','Rôle','t','width:150px'],['p','Parcours et track-record','a']])}</div>
@@ -319,7 +321,7 @@ function renderBP(){
   ${sec(4,'Marketing, offre et prix',`
     <div class="card s12"><h2>Mix marketing : les 4P</h2><div class="four4">
       <div><h3>Produit</h3>${fld('bp.p4.prod','a',{rows:4,al:'Produit'})}<p class="note">${b.offers.length} offres : ${b.offers.map(o=>esc(o.n)).join(', ')}.</p></div>
-      <div><h3>Prix</h3>${fld('bp.p4.prix','a',{rows:4,al:'Prix'})}<p class="note">Prix recommandé ${big(+b.priceRec)} ; ARPU ${big(+b.arpu)} ; zone acceptable ${nf(+b.vw.ch,0)} à ${nf(+b.vw.ex,0)} €.</p></div>
+      <div><h3>Prix</h3>${fld('bp.p4.prix','a',{rows:4,al:'Prix'})}<p class="note">Prix recommandé ${big(+b.priceRec)} ; ${bpEc(b)?'panier moyen '+big(+b.aov||+b.arpu*12):'ARPU '+big(+b.arpu)} ; zone acceptable ${nf(+b.vw.ch,0)} à ${nf(+b.vw.ex,0)} €.</p></div>
       <div><h3>Distribution (Place)</h3>${fld('bp.p4.place','a',{rows:4,al:'Distribution (Place)'})}<p class="note">Canaux du modèle : ${b.channels.map(c=>esc(c.n)+' '+pct(+c.sh,0)).join(', ')}.</p></div>
       <div><h3>Promotion (Promotion)</h3>${fld('bp.p4.promo','a',{rows:4,al:'Promotion'})}<p class="note">Budget d'acquisition A1 : ${big(Yr[0].mkt)}.</p></div>
     </div></div>
@@ -329,12 +331,12 @@ function renderBP(){
       <p class="note">Offre la plus achetée : ${esc((k.top||{}).n)}, ${pct(+(k.top||{}).sv,0)} du CA et ${pct(+(k.top||{}).sq,0)} du volume du marché.</p>
       <div class="fields">${F('Source','bp.srcPt','t',{ph:'Source'})}</div></div>
     <div class="card s7"><h2><span>Mapping du prix psychologique <span class="meta">prix mensuel, méthode Van Westendorp</span></span>${srcTag(b.srcVw)}</h2>
-      ${vwChart(b.vw,[...b.offers.map(o=>({k:o.n,v:+o.p,c:'#A1A1AA'})),{k:'ARPU',v:+b.arpu,c:'#FAFAFA',w:2},{k:'Optimal',v:k.opt,c:'#10B981',dash:1}])}
+      ${vwChart(b.vw,[...b.offers.map(o=>({k:o.n,v:+o.p,c:'#A1A1AA'})),{k:bpEc(b)?'Panier moyen':'ARPU',v:bpEc(b)?(+b.aov||+b.arpu*12):+b.arpu,c:'#FAFAFA',w:2},{k:'Optimal',v:k.opt,c:'#10B981',dash:1}])}
       <div class="stats" style="margin-top:8px">
         <div class="stat"><div class="k">Zone acceptable</div><div class="x">${nf(+b.vw.ch,0)} à ${nf(+b.vw.ex,0)} €</div><div class="d">entre « bon marché » et « cher »</div></div>
         <div class="stat"><div class="k">Point de prix optimal</div><div class="x">${big(k.opt)}</div><div class="d">moyenne géométrique de la zone</div></div>
-        <div class="stat"><div class="k">Prix recommandé</div><div class="x">${fld('bp.priceRec')}</div><div class="d">par mois et par site</div></div>
-        <div class="stat"><div class="k">ARPU du modèle</div><div class="x ${+b.arpu<+b.vw.ch||+b.arpu>+b.vw.ex?'down':''}">${big(+b.arpu)}</div><div class="d">${+b.arpu<+b.vw.ch||+b.arpu>+b.vw.ex?'hors zone acceptable':'dans la zone acceptable'}</div></div>
+        <div class="stat"><div class="k">Prix recommandé</div><div class="x">${fld('bp.priceRec')}</div><div class="d">${bpEc(b)?'par commande':'par mois et par site'}</div></div>
+        ${(()=>{const pv=bpEc(b)?(+b.aov||+b.arpu*12):+b.arpu,out=+b.vw.te>0&&(pv<+b.vw.ch||pv>+b.vw.ex);return`<div class="stat"><div class="k">${bpEc(b)?'Panier moyen du modèle':'ARPU du modèle'}</div><div class="x ${out?'down':''}">${big(pv)}</div><div class="d">${!(+b.vw.te>0)?'zone de prix non renseignée':out?'hors zone acceptable':'dans la zone acceptable'}</div></div>`;})()}
       </div>
       ${true?`<div class="fields" style="margin-top:10px">${F('Trop bon marché','bp.vw.tc','n',{u:'€'})}${F('Bon marché','bp.vw.ch','n',{u:'€'})}${F('Cher','bp.vw.ex','n',{u:'€'})}${F('Trop cher','bp.vw.te','n',{u:'€'})}${F('Source de l\'enquête','bp.srcVw','t')}</div>`:''}
       <p class="note">Seuils issus de l'enquête de prix (médiane des réponses). En dessous de ${nf(+b.vw.tc,0)} €, l'offre est jugée de qualité insuffisante ; au-dessus de ${nf(+b.vw.te,0)} €, elle est rejetée pour son prix.</p></div>
@@ -368,7 +370,7 @@ function renderBP(){
       <div class="verdict ok" style="margin-bottom:12px"><div class="vh" style="margin-bottom:4px">Leader : ${esc((k.leader||{}).n||'—')} <span class="meta">${pct(+(k.leader||{}).sv,0)} du CA, ${pct(+(k.leader||{}).sq,0)} du volume</span></div>${fld('bp.leadWhy','a',{rows:2,al:'Raisons de la domination du leader'})}</div>
       ${etable('bp.comp',[['n','Acteur','t','width:130px'],['sv','PdM valeur (%)','n','width:90px'],['sq','PdM volume (%)','n','width:90px'],['f','Forces','a'],['k','Faiblesses','a'],['z','Zones d\'ombre','a'],['a','Plan d\'attaque','a'],['x','Prix','n','width:56px'],['y','Diff.','n','width:56px']])}</div>
     <div class="card s5"><h2>Énoncé de positionnement</h2>${fld('bp.posStmt','a',{rows:4})}
-      <h2>Avantage injuste</h2><p class="v txt">${esc(b.edge)}</p>
+      <h2>Avantage concurrentiel</h2><p class="v txt">${esc(b.edge)}</p>
       <h2>Barrières à l'entrée</h2>${fld('bp.barriers','a',{rows:3})}
       <h2>Facteurs clés de succès</h2>${E?fld('bp.fcs','a',{rows:5}):`<ol class="adv">${String(b.fcs||'').split('\n').filter(x=>x.trim()).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`}</div>
     <div class="card s7"><h2>Carte concurrentielle <span class="meta">prix × différenciation</span></h2>
@@ -487,9 +489,10 @@ function renderBP(){
       <div class="card s12"><h2>Seuil de rentabilité</h2>${ftable(head,[['Charges fixes (personnel, externes, amortissements, intérêts)',S_.map(x=>-x.cf)],['Charges variables (coût des ventes, acquisition)',S_.map(x=>-x.cv)],['Taux de marge sur coûts variables',S_.map(x=>pct(x.tm*100,0))],['Seuil de rentabilité (CA)',S_.map(x=>x.s),'tot',1],['Chiffre d\'affaires',Yr.map(y=>y.rev)],['Marge de sécurité',S_.map(x=>x.ms),'',1],['Point mort atteint au mois',S_.map(x=>isFinite(x.pm)&&x.pm<=12?nf(x.pm,1):'non atteint')]])}
         ${cmt('seuil',fb>=0?`Le CA dépasse le seuil de rentabilité à partir de l'année ${fb+1} ; en A${H}, la marge de sécurité est de ${big(S_[H-1].ms)} (${pct(S_[H-1].ms/Hy.rev*100,0)} du CA).`:`Le seuil de rentabilité n'est atteint sur aucune année de l'horizon : le modèle n'est pas rentable en l'état.`)}</div>`;})()}
     <div class="card s4"><h2>Unit economics</h2><div class="tw"><table class="tbl">
-      <tr><td>ARPU mensuel</td><td class="n">${big(+b.arpu)}</td></tr><tr><td>Marge de contribution mensuelle</td><td class="n">${big(r.mc)}</td></tr>
-      <tr><td>CAC pondéré</td><td class="n">${big(r.cac)}</td></tr><tr><td>Durée de vie client (plafonnée à 60 mois)</td><td class="n">${nf(r.life,0)} mois</td></tr>
-      <tr class="tot"><td>LTV</td><td class="n">${big(r.ltv)}</td></tr><tr><td>LTV / CAC</td><td class="n ${r.ratio>=3?'up':'down'}">${nf(r.ratio,1)}×</td></tr><tr><td>Remboursement du CAC</td><td class="n ${r.payback<=18?'up':'down'}">${nf(r.payback,1)} mois</td></tr></table></div></div>
+      ${bpEc(b)?`<tr><td>Panier moyen (AOV)</td><td class="n">${big(+b.aov||+b.arpu*12)}</td></tr><tr><td>Marge brute par commande</td><td class="n">${big((+b.aov||+b.arpu*12)*b.gm/100)}</td></tr><tr><td>Achats par client et par an</td><td class="n">${nf(+b.freq||1,1)}</td></tr><tr><td>Taux de réachat annuel</td><td class="n">${pct(+b.rebuy||0,0)}</td></tr>
+      <tr><td>CAC pondéré</td><td class="n">${big(r.cac)}</td></tr><tr><td>Durée de vie client</td><td class="n">${nf(r.life/12,1)} an(s)</td></tr>`:`<tr><td>ARPU mensuel</td><td class="n">${big(+b.arpu)}</td></tr><tr><td>Marge de contribution mensuelle</td><td class="n">${big(r.mc)}</td></tr>
+      <tr><td>CAC pondéré</td><td class="n">${big(r.cac)}</td></tr><tr><td>Durée de vie client (plafonnée à 60 mois)</td><td class="n">${nf(r.life,0)} mois</td></tr>`}
+      <tr class="tot"><td>LTV</td><td class="n">${big(r.ltv)}</td></tr><tr><td>LTV / CAC</td><td class="n ${r.ratio>=3?'up':'down'}">${nf(r.ratio,1)}×</td></tr><tr><td>Remboursement du CAC</td><td class="n ${r.payback<=18?'up':'down'}">${r.payback===0?'dès la 1re commande':nf(r.payback,1)+' mois'}</td></tr></table></div></div>
     <div class="card s4"><h2>Besoin en fonds de roulement</h2>${ftable(head,[['Créances clients',Yr.map(y=>y.bal.rec)],['Dettes fournisseurs',Yr.map(y=>-y.bal.pay)],['TVA (crédit − dette)',Yr.map(y=>(y.bal.vatC||0)-(y.bal.vatD||0))],['BFR',Yr.map(y=>y.bal.bfr),'tot'],['Variation du BFR',Yr.map((y,i)=>y.bal.bfr-(i?Yr[i-1].bal.bfr:0))],['BFR en jours de CA',Yr.map(y=>nf(y.bal.bfr/y.rev*365,0)+' j')]])}${cmt('bfr',`BFR = créances clients (${b.dso} jours) − dettes fournisseurs (${b.dpo} jours)${String(b.vatOn)==='true'?' ± position de TVA (créances et dettes toutes taxes comprises)':''} ; il atteint ${big(Hy.bal.bfr)} en A${H}, soit ${nf(Hy.bal.bfr/Hy.rev*365,0)} jours de CA à financer.`)}</div>
     <div class="card s4"><h2>Tableau de cohérence</h2>${ftable(head,[['CA par ETP',Yr.map(y=>y.hc?y.rev/y.hc:NaN)],['Personnel / CA',Yr.map(y=>pct(y.pers/y.rev*100,0))],['Acquisition / CA',Yr.map(y=>pct(y.mkt/y.rev*100,0))],['Croissance du CA',Yr.map((y,i)=>i?pct((y.rev/Yr[i-1].rev-1)*100,0):'—')],['Dette fin. / fonds propres',Yr.map(y=>{const e=y.bal.capital+y.bal.grant+y.bal.retained;return e>0?nf(y.bal.debt/e,2)+'×':'n.s.';})]])}</div>`)}
   ${sec(12,'Suivi du réalisé et analyse des écarts',`

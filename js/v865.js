@@ -29,7 +29,7 @@ const _a=bpAlerts;bpAlerts=function(r){let A=_a.apply(this,arguments);try{const 
   if(+vw.te>0){if(bk<+vw.ch||bk>+vw.ex)add('am',`${lab} de ${big(bk)} hors de la zone de prix observée (${nf(+vw.ch,0)} à ${nf(+vw.ex,0)} €).`);
     (b.offers||[]).forEach(o=>{if(+o.p>+vw.te)add('am',`Offre « ${esc(o.n)} » (${nf(+o.p,0)} €) au-dessus du prix le plus élevé observé (${nf(+vw.te,0)} €) : la valeur ajoutée (accessoires inclus) doit le justifier.`);});}
   if(+b.priceRec>0&&Math.abs(bk-+b.priceRec)/+b.priceRec>.15)add('am',`${lab} du modèle (${big(bk)}) éloigné de plus de 15 % du prix recommandé (${big(+b.priceRec)}).`);
-  if(!(r.sam>0))add('ko','SAM non renseigné : indiquer la part du marché réellement accessible (zone, canal) et sa source.');
+  if(!(r.sam>0))add('td','SAM non renseigné : indiquer la part du marché réellement accessible (zone, canal) et sa source.');
   else{const k=r.mk;if(isFinite(k.last.v)&&r.sam>k.last.v*1e6*1.05)add('am',`SAM (${big(r.sam)}) supérieur à la valeur du marché N-1 (${big(k.last.v*1e6)}).`);}
   if(r.cac>0&&r.ltv<r.cac)add('ko',`Modèle non viable en l'état : LTV de ${big(r.ltv)} inférieure au CAC de ${big(r.cac)}${prod?' (marge brute d\'une commande '+big(b.arpu*12*b.gm/100)+')':''}.`);
   else if(r.cac>0&&r.ratio<3)add('am',`LTV / CAC de ${nf(r.ratio,1)} : en dessous de 3, la rentabilité de l'acquisition est fragile.`);}catch(e){}return A;};

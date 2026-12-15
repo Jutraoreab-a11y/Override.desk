@@ -129,7 +129,7 @@ function renderLBO(){
           <div class="lb" style="margin-top:8px">Ce que la cible vend</div>${lin(`lbo.list.${i}.sell`,'a',{rows:2,ph:'Produits ou services exacts'})}
           <div class="lb" style="margin-top:8px">À qui</div>${lin(`lbo.list.${i}.who`,'a',{rows:2,ph:'Clients, taille, acheteurs et décideurs'})}
           <div class="lb" style="margin-top:8px">Business model</div>${lin(`lbo.list.${i}.bm`,'t',{ph:'ex. SaaS par abonnement, maintenance sous contrat'})}
-          <div class="lb" style="margin-top:8px">Avantage injuste (edge)</div>${lin(`lbo.list.${i}.edge`,'a',{rows:2,ph:'Ce que les concurrents ne peuvent pas copier'})}</div>
+          <div class="lb" style="margin-top:8px">Avantage concurrentiel</div>${lin(`lbo.list.${i}.edge`,'a',{rows:2,ph:'Ce que les concurrents ne peuvent pas copier'})}</div>
         <div class="s6" style="min-width:0"><h3 class="h3">Thèse d'investissement</h3>${lin(`lbo.list.${i}.thesis`,'a',{rows:6,ph:'Pourquoi cette cible, pourquoi maintenant, comment on crée la valeur'})}
           <div class="dec" style="grid-template-columns:1fr;margin-top:8px">${ch.map(x=>`<div class="dc"><span class="dot ${x[1]?'ok':'ko'}"></span><div><b>${x[0]}</b><span>${x[2]}</span></div></div>`).join('')}</div></div>
       </div></div>
