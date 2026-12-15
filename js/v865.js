@@ -102,7 +102,14 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 
 
 /* ---------- 7. études suivantes : règle N-1 et volumes depuis le marché ---------- */
-if(typeof apply52==='function'){const _ap=apply52;apply52=function(p){const b0=S.bp,u=b0&&b0.churnUnit;if(b0)b0.churnUnit=null;const r=_ap.apply(this,arguments);try{const b=S.bp,m=(p&&p.model)||p||{};
+const KEEP65=['tamOv','tamAI','cagrOv','cagrAI','samPct','somPct','arpu','priceRec','clients1','g','churn','churnY','churnUnit','gm','channels','vw','srcVw','srcPt','tamis','just'];
+if(typeof apply52==='function'){const _ap=apply52;apply52=function(p){const b0=S.bp,u=b0&&b0.churnUnit,mm=(p&&p.model)||p||{},old=b0&&b0.corr65&&!(+mm.samPct>0);
+  const snap=old?JSON.parse(JSON.stringify({k:KEEP65.map(k=>[k,b0[k]]),hist:b0.mkt&&b0.mkt.hist,src:b0.mkt&&b0.mkt.sourcing,seas:b0.mkt&&b0.mkt.seas,srcSeas:b0.mkt&&b0.mkt.srcSeas})):null;
+  if(b0)b0.churnUnit=null;const r=_ap.apply(this,arguments);
+  try{if(snap&&S.bp===b0){snap.k.forEach(([k,v])=>{if(v!==undefined)b0[k]=v;});const M=b0.mkt=b0.mkt||{};M.hist=snap.hist;M.seas=snap.seas;M.srcSeas=snap.srcSeas;
+    const add=(M.sourcing||[]).filter(x=>!(snap.src||[]).some(y=>y.fig===x.fig));M.sourcing=(snap.src||[]).concat(add);save();renderAll();
+    setTimeout(()=>toast('Étude reçue (anciennes règles) : textes ajoutés, chiffres sourcés N-1 conservés'),500);return r;}}catch(e){console.error('v865 keep',e);}
+  try{const b=S.bp,m=mm;
   if(b){if(m.churn==null&&u==='m')b.churnUnit='m';norm(b);
     if(+m.samPct>0)b.samPct=+m.samPct;if(+m.somPct>0)b.somPct=+m.somPct;
     if(m.vw&&+m.vw.te>0)b.vw={tc:+m.vw.tc||0,ch:+m.vw.ch||0,ex:+m.vw.ex||0,te:+m.vw.te||0};
