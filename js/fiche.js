@@ -34,6 +34,9 @@ function ficheEst(b,indG){const L=b.y.length-1,last=+b.y[L],Y=[1,2,3].map(k=>Str
     let rev=pick('rev'),eps=pick('eps'),ebit=pick('ebit'),ni=pick('ni'),fcf=pick('fcf'),ebitda=mi>=0?v(ms.ebitda,mi):null,der=false;
     if(ebitda===null&&ebit!==null&&da!==null){ebitda=ebit+da;der=true;}
     if(fcf===null&&rev!==null&&fcfM!==null){fcf=rev*fcfM;der=true;}
+    if(rev===null&&i===0&&lastH('rev')){/* N+1 toujours présent : tendance des 3 derniers exercices ramenée vers l'industrie (signalé « extrapolé ») */
+      const r0=v(b.rev,Math.max(0,L-3)),n=L-Math.max(0,L-3),p=r0&&n>0&&r0>0&&lastH('rev')>0?Math.pow(lastH('rev')/r0,1/n)-1:gT,k=1+clamp((2*clamp(p,-0.3,0.5)+gT)/3,-0.3,0.5);
+      rev=lastH('rev')*k;const kk=x=>lastH(x)!==null?lastH(x)*k:null;eps=eps??kk('eps');ebit=ebit??kk('ebit');ni=ni??kk('ni');ebitda=ebitda??kk('ebitda');fcf=fcf??kk('fcf');s='ex';}
     if(rev===null&&i>0&&out.rev[i-1]!==null){/* extrapolation : croissance N+1 ramenée vers la croissance de l'industrie */
       const p=i===1?(out.rev[0]&&lastH('rev')?out.rev[0]/lastH('rev')-1:gT):(out.rev[1]&&out.rev[0]?out.rev[1]/out.rev[0]-1:gT),g=i===1?(2*p+gT)/3:(p+2*gT)/3,k=1+clamp(g,-0.3,0.5);
       rev=out.rev[i-1]*k;const kk=x=>out[x][i-1]!==null?out[x][i-1]*k:null;eps=eps??kk('eps');ebit=ebit??kk('ebit');ni=ni??kk('ni');ebitda=ebitda??kk('ebitda');fcf=fcf??kk('fcf');s='ex';}
