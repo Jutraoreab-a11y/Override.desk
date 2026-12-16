@@ -121,3 +121,11 @@ if(typeof apply52==='function'){const _ap=apply52;apply52=function(p){const b0=S
   const r=_r.apply(this,arguments);try{ncBtns();}catch(e){}return r;};}
 {let q=0;const o=new MutationObserver(()=>{if(!q)q=setTimeout(()=>{q=0;try{ncBtns();}catch(e){}},90);});const st=()=>{const M=document.getElementById('main');if(M)o.observe(M,{childList:true,subtree:true});else setTimeout(st,300);};st();}
 })();
+/* v8.68 : FOLO lit les études de marché de FOMO.DESK (connecteur, section bp.etudes) pour les proposer à la création d'une marque.
+   Chaque dossier Business plan et sa version en cours : nom, secteur, zone, fiche d'identité, marché (TAM, croissance) et étude. */
+if(typeof deskSnap==='function'){const _ds868=deskSnap;deskSnap=function(){const o=_ds868.apply(this,arguments);try{
+  if(typeof prjInit==='function')prjInit();
+  const L=((S.prj&&S.prj.bp)||[]).map(p=>{const v=(p.versions||[]).find(x=>x.id===p.cur)||(p.versions||[])[(p.versions||[]).length-1],d=(v&&v.data)||{};
+    return{id:p.id,nom:p.name||d.name||'',dossier:p.folder||'',cree:p.created||'',version:v?v.label:'',maj:v?v.date:'',secteur:d.sector||'',secteur_libelle:d.secLbl||'',zone:d.zone||'',zones:d.zones||[],fiche:d.ident||{},tam:d.tamOv??null,croissance:d.cagrOv??null,marche:d.mkt||null};});
+  let etudes=L;if(JSON.stringify(etudes).length>600000)etudes=L.map(e=>Object.assign({},e,{marche:null,etude_tronquee:true}));
+  (o.bp||(o.bp={})).etudes=etudes;}catch(e){}return o;};}
