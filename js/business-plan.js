@@ -15,7 +15,7 @@ function ficheMiss(){const b=S.bp,m=FICHE.filter(([l,p,n])=>{const v=getP(S,p);r
   if(String(b.teamTxt||'').trim().length<40)m.push('Complémentarité et résilience de l\'équipe');return m;}
 function bmLine(){const b=S.bp,f=b.fiche,lc1=s=>String(s||'').replace(/^./,c=>c.toLowerCase()),bt=BM_TYPES[f.bmType]||'à préciser',who=String(f.forWho||'à préciser').replace(/\.$/,'').split(' : ')[0];
   const aWho=/^Les\s/.test(who)?'aux '+who.slice(4):/^Le\s/.test(who)?'au '+who.slice(3):/^(La|L')\s?/.test(who)?'à '+lc1(who):'à '+who;
-  return`${esc(b.name||'Le projet')} : ${esc(lc1(bt))}. L'entreprise vend ${esc(lc1(String(b.whatSell||'à préciser').replace(/\.$/,'')))} ${esc(aWho)}, et se rémunère par ${esc(lc1(REV_TYPES[f.revType]||'à préciser'))}, pour un prix moyen de ${big(+b.arpu)} par client et par mois.`;}
+  return`${esc(b.name||'Le projet')} : ${esc(lc1(bt))}. L'entreprise vend ${esc(lc1(String(b.whatSell||'à préciser').replace(/\.$/,'')))} ${esc(aWho)}, et se rémunère par ${esc(lc1(REV_TYPES[f.revType]||'à préciser'))}, ${bpEc(b)?`pour un panier moyen de ${big(+b.aov||+b.arpu*12)} par commande (${nf(+b.freq||1,1)} achat(s) par client et par an, marge brute ${pct(+b.gm,0)}, réachat annuel ${pct(+b.rebuy||0,0)})`:`pour un prix moyen de ${big(+b.arpu)} par client et par mois`}.`;}
 function mkCalc(r){
   const b=S.bp,m=b.mkt,sc=bpScope(),h=[...m.hist].map(x=>({y:+x.y,v:+x.v*sc.fac,q:+x.q*sc.fac})).filter(x=>isFinite(x.y)).sort((a,c)=>a.y-c.y),n=h.length,last=h[n-1]||{y:NaN,v:NaN,q:NaN},first=h[0]||last;
   const yoyV=h.map((x,i)=>i?(x.v/h[i-1].v-1)*100:NaN),yoyQ=h.map((x,i)=>i?(x.q/h[i-1].q-1)*100:NaN);
