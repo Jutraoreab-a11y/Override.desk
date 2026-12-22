@@ -54,7 +54,7 @@ function perfCard(){navRecord();const P=perfCalc(),NV=navCalc(),fd=d=>fdate(d),s
       ${k('Bêta / corrélation',`${nf(P.beta,2)} · ${nf(P.corr,2)}`,`${P.pairs} séances communes avec l'indice`)}
       ${k('Tracking error',pct(P.te*100,1),'écart de rendement annualisé à l\'indice')}</div>
     ${short?`<p class="note"><span class="tag am">Échantillon court</span> ${P.n} rendements seulement : volatilité, Sharpe et VaR sont indicatifs. Une mesure robuste demande au moins un an d'historique (252 séances), que le flux live ou l'import des historiques fournissent.</p>`:''}
-    <div class="lwc sm" id="perf-ch"></div><div class="legend"><span><i style="background:#E4E4E7"></i>Portefeuille à composition constante (base 100)</span><span><i style="background:#5B9BD5"></i>${PERF_BENCH[P.bk]} (base 100)</span></div>`
+    <div class="lwc sm" id="perf-ch"></div><div class="legend"><span><i style="background:#E4E4E7"></i>Portefeuille à composition constante (variation %)</span><span><i style="background:#5B9BD5"></i>${PERF_BENCH[P.bk]} (variation %)</span></div>`
     :`<p class="note">Aucune ligne n'a d'historique de cours : chargez-le depuis Commodities & flows (sélecteur d'actifs, champ « Action ») ou par le flux live.</p>`}
     <div class="grid" style="margin-top:8px"><div class="s6" style="min-width:0"><h3 class="h3">Couverture des historiques</h3>
       <p class="note" style="margin-top:0">${pct(P.covPct*100,0)} de la valeur investie (${big(P.covV)} sur ${big(P.tot)}) dispose d'un historique de cours.${P.miss.length?' Lignes sans historique, exclues des statistiques : '+P.miss.map(l=>esc(l.sym)).join(', ')+'.':''}</p>
@@ -66,9 +66,9 @@ function perfCard(){navRecord();const P=perfCalc(),NV=navCalc(),fd=d=>fdate(d),s
       <p class="note">La valorisation est enregistrée chaque jour d'ouverture de la page, et conservée côté serveur en flux live. Le TWR neutralise les apports et retraits : il mesure la gestion. Le MWR (TRI) en tient compte : il mesure l'expérience de l'investisseur.</p></div></div>
     <p class="note">Sources des historiques : ${Object.keys(MKT_HIST_SRC||{}).filter(x=>P.cov.some(c=>symKey(c.l.sym)===x)||x===P.bk).map(x=>`${x.replace('stk_','')} ${MKT_HIST_SRC[x]}`).join(' ; ')||'imports et collecte'}. Lignes en USD converties au taux du jour (${nf(+S.pf.eurusd||FX_EURUSD,4)}), sans historique de change.</p></div>`;}
 function perfChart(){const el=document.getElementById('perf-ch');if(!el)return;const P=perfCalc();if(!P.V.length)return;
-  queueChart('perf-ch',e=>{const ch=lwBase(e,v=>nf(v,1)),b0=P.V.find(v=>v>0),bb=P.B.find(x=>x!=null);
-    ch.addLineSeries({color:'#E4E4E7',lineWidth:2,priceLineVisible:false,title:'Portefeuille'}).setData(P.D.map((d,i)=>({time:d,value:+(P.V[i]/b0*100).toFixed(2)})).filter(x=>isFinite(x.value)));
-    if(bb)ch.addLineSeries({color:'#5B9BD5',lineWidth:1.5,priceLineVisible:false,title:PERF_BENCH[P.bk]}).setData(P.D.map((d,i)=>P.B[i]!=null?{time:d,value:+(P.B[i]/bb*100).toFixed(2)}:null).filter(Boolean));
+  queueChart('perf-ch',e=>{const ch=lwBase(e,v=>nf(v,1)),i0=P.V.findIndex((v,i)=>v>0&&P.B[i]!=null),i1=i0<0?P.V.findIndex(v=>v>0):i0,b0=P.V[i1],bb=P.B[i1],pc=s=>{s.pct69=true;return s;};
+    pc(ch.addLineSeries({color:'#E4E4E7',lineWidth:2,priceLineVisible:false,title:'Portefeuille (%)'})).setData(P.D.map((d,i)=>({time:d,value:i<i1?NaN:+((P.V[i]/b0-1)*100).toFixed(2)})).filter(x=>isFinite(x.value)));
+    if(bb)pc(ch.addLineSeries({color:'#5B9BD5',lineWidth:1.5,priceLineVisible:false,title:PERF_BENCH[P.bk]+' (%)'})).setData(P.D.map((d,i)=>i>=i1&&P.B[i]!=null?{time:d,value:+((P.B[i]/bb-1)*100).toFixed(2)}:null).filter(Boolean));
     ch.timeScale().fitContent();return ch;},()=>'');mountCharts();}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act]');if(!b)return;
   if(b.dataset.act==='navflow'){const v=+((document.getElementById('navFlow')||{}).value);if(!isFinite(v)||!v){toast('Saisissez un montant');return;}navRecord();const d=today();S.nav[d].f=(+S.nav[d].f||0)+v;

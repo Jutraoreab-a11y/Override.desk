@@ -12,14 +12,15 @@ async function liveApi(path,opt={}){
   const r=await fetch(liveBase()+path,Object.assign({},opt,{headers:h,body:opt.body?JSON.stringify(opt.body):undefined}));
   const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('HTTP '+r.status));return j;}
 async function liveInit(){
-  if(!liveReachable()){FLUX.status=null;FLUX.on=false;renderAll();return;}
+  if(!liveReachable()){FLUX.status=null;FLUX.on=false;FLUX.booted=true;renderAll();return;}
   try{const st=await liveApi('/api/v1/status');FLUX.status=st;
     if(st.backend&&st.supabase&&window.supabase){FLUX.sb=window.supabase.createClient(st.supabase.url,st.supabase.anonKey);
       const{data}=await FLUX.sb.auth.getSession();FLUX.session=data.session;
-      FLUX.sb.auth.onAuthStateChange((_e,s)=>{FLUX.session=s;FLUX.on=!!s;renderAll();if(s)liveRefresh(true);});}
+      /* v8.69 : même utilisateur (jeton renouvelé, retour sur l'onglet) = aucun nouveau rendu */
+      FLUX.sb.auth.onAuthStateChange((_e,s)=>{const u=x=>x&&x.user&&x.user.id||'',same=u(s)===u(FLUX.session);FLUX.session=s;FLUX.on=!!s;if(same)return;renderAll();if(s)liveRefresh(true);});}
     FLUX.on=!!(st.backend&&FLUX.session);
   }catch(e){FLUX.status=null;FLUX.on=false;FLUX.err='';}
-  renderAll();if(FLUX.on)liveRefresh(true);
+  FLUX.booted=true;renderAll();if(FLUX.on)liveRefresh(true);
 }
 function liveBadge(){const on=FLUX.on;return`<span class="dot ${on?'ok':'ko'}"></span><span class="lbl">${on?'Connecté (flux live)':'Non connecté (données locales)'}</span>`;}
 /* Actualisation complète : synchronisation des courtiers, puis lecture des comptes, positions, liquidités et séries macro */
@@ -109,4 +110,4 @@ async function liveCredSave(i){const b=S.brokers[i],box=document.getElementById(
     box.querySelectorAll('[data-cred]').forEach(el=>el.value='');toast(r.sync&&r.sync.ok?`${b.n} connecté : ${r.sync.positions} position(s)`:`${b.n} enregistré${r.sync&&r.sync.error?' : '+r.sync.error:''}`);await liveRefresh(true);}
   catch(e){toast('Enregistrement impossible : '+e.message);}}
 async function liveEaKey(){try{const M=S.mt5,r=await liveApi('/api/v1/trading/accounts',{method:'POST',body:{platform:M.platform||'MT5',login:M.login,server:M.server||null,broker:M.broker||null,account_type:M.type,currency:M.ccy||'EUR'}});ui.eaKey=r.ea_key;renderAll();}catch(e){toast('Création impossible : '+e.message);}}
-setTimeout(async()=>{if(!liveReachable()){renderAll();return;}try{if(!FLUX.catalog){const c=await liveApi('/api/v1/integrations/brokers?action=catalog');FLUX.catalog=c.catalog;}}catch(_){}liveInit();},300);
+setTimeout(async()=>{if(!liveReachable()){FLUX.booted=true;renderAll();return;}try{if(!FLUX.catalog){const c=await liveApi('/api/v1/integrations/brokers?action=catalog');FLUX.catalog=c.catalog;}}catch(_){}liveInit();},300);

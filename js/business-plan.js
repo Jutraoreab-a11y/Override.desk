@@ -400,14 +400,14 @@ function renderBP(){
         ['Zone de chalandise délimitée',len(d.zone)>20,`Zone décrite ; étude chiffrée sur ${bpScope().G.lab}.`,'Décrire précisément la zone où l\'entreprise vendra réellement.'],
         ['Analyse de la concurrence',cp>=3&&b.comp.length>=3,`${cp} concurrents documentés (prix et politique commerciale).`,'Documenter au moins 3 concurrents : prix, politique commerciale, distribution.'],
         ['Réglementation du secteur',len(q.regl)>20,'Réglementation et fiscalité décrites.','Identifier la réglementation et les obligations légales du secteur.']];
-      const lead=k.leader,sScore=(k.cagrV>3?1:k.cagrV>0?0.5:0)+(SF.ebm>10?1:SF.ebm>0?0.5:0)+((+(lead||{}).sv||0)<40?1:0.3)+(tr[0][1]?1:0);
+      const lead=k.leader,gC=isFinite(k.cagrV)&&k.cagrV!==null?k.cagrV:(+r.cagr?+r.cagr:null),sScore=(gC>3?1:gC>0?0.5:0)+(SF.ebm>10?1:SF.ebm>0?0.5:0)+((+(lead||{}).sv||0)<40?1:0.3)+(tr[0][1]?1:0);
       const v=sScore>=3.5?['ok','Opportunité confirmée']:sScore>=2.5?['am','Opportunité à approfondir']:['ko','Opportunité défavorable'];
       return`<div class="card s6"><h2>Pièges à éviter <span class="meta">contrôle automatique</span></h2><div class="dec" style="grid-template-columns:1fr">${tr.map(x=>`<div class="dc"><span class="dot ${x[1]?'ok':'ko'}"></span><div><b>${x[0]}</b><span>${x[1]?x[2]:x[3]}</span></div></div>`).join('')}</div></div>
       <div class="card s6"><h2>Conclusion de l'étude de marché <span class="tag ${v[0]}" style="margin-left:auto">${v[1]}</span></h2>
         <div class="tw"><table class="tbl"><tbody>
-          <tr><td>Secteur</td><td>${k.cagrV>3?'en croissance':k.cagrV>0?'en croissance faible':'en déclin'} (${pct(k.cagrV)} par an)</td></tr>
+          <tr><td>Secteur</td><td>${gC==null?'croissance à sourcer':(gC>3?'en croissance':gC>0?'en croissance faible':'en déclin')+' ('+pct(gC)+' par an)'}</td></tr>
           <tr><td>Rentabilité du secteur</td><td>${SF.ebm>10?'secteur rentable':SF.ebm>0?'rentabilité faible':'secteur déficitaire'} (détail : Repères financiers du secteur)</td></tr>
-          <tr><td>Concentration</td><td>leader ${esc((lead||{}).n||'—')} à ${pct(+(lead||{}).sv||0,0)} du marché : ${(+(lead||{}).sv||0)<40?'marché ouvert':'marché dominé par un acteur'}</td></tr>
+          <tr><td>Concentration</td><td>${lead&&lead.n&&+lead.sv>0?`leader ${esc(lead.n)} à ${pct(+lead.sv,0)} du marché : ${+lead.sv<40?'marché ouvert':'marché dominé par un acteur'}`:'parts de marché des concurrents à sourcer'}</td></tr>
           <tr><td>Demande</td><td>${tr[0][1]?'identifiée et validée':'insuffisamment analysée'}</td></tr>
         </tbody></table></div>
         <div class="lb" style="margin-top:8px">Conclusion de l'entrepreneur</div>${fld('bp.etude.concl','a',{rows:3})}</div>`;})()}`)}

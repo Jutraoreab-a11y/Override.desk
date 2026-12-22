@@ -206,3 +206,15 @@ test('serveur MCP du connecteur Claude : protocole et outils publics', async () 
   assert.deepEqual(R.eiaWeekly('<tr><td class=B6>&nbsp;&nbsp;2026-Nov</td><td class=B5>11/13&nbsp;</td><td class=B3>417,797&nbsp;</td></tr>'), [{ wk: '2026-11-13', lvl: 417.797 }]);
   assert.equal(R.saPath('MC.PA'), '/quote/epa/MC'); assert.equal(R.saPath('BRK-A'), '/stocks/brk.a'); assert.equal(R.saPath('0700.HK'), '/quote/hkg/700');
 });
+
+test('copieur : symboles des courtiers regroupés, exposition nette et risque jusqu\'au stop', async () => {
+  const { normSym, exposureOf } = await import('../lib/copier.js');
+  assert.deepEqual(['XAUUSD.m', 'GOLD', 'UKOIL', 'XTIUSD', 'CLZ6', 'CLPJPY', 'EURUSD-ECN'].map(normSym), ['XAUUSD', 'XAUUSD', 'BRENT', 'WTI', 'WTI', 'CLPJPY', 'EURUSD']);
+  const X = exposureOf([
+    { account_id: 'a', symbol: 'EURUSD', side: 'buy', volume: 1, open_price: 1.1, current_price: 1.101, stop_loss: 1.095, profit: 100, swap: -2 },
+    { account_id: 'b', symbol: 'EURUSD.m', side: 'sell', volume: 0.4, open_price: 1.1, current_price: 1.101, stop_loss: null, profit: -40, swap: 0 },
+    { account_id: 'a', symbol: 'GOLD', side: 'buy', volume: 1, open_price: 2000, current_price: 2020, stop_loss: 2010, profit: 2000, swap: 0 }], 10000);
+  const e = X.rows.find(r => r.sym === 'EURUSD')!, g = X.rows.find(r => r.sym === 'XAUUSD')!;
+  assert.deepEqual([e.long, e.short, e.net, e.pnl, e.risk, e.risk_pct, e.risk_unknown, e.accounts], [1, 0.4, 0.6, 58, 500, 5, 1, 2]);
+  assert.equal(g.risk, 0, 'stop placé en gain : aucun risque restant');
+});

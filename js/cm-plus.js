@@ -36,13 +36,14 @@ function lwPlus(ch,el){try{
   const leg=document.createElement('div');leg.className='lwleg';el.appendChild(leg);
   const hint=document.createElement('div');hint.className='lwhint';hint.textContent='glisser pour déplacer · double-clic pour tout revoir';el.appendChild(hint);
   const SER=[];['addLineSeries','addAreaSeries','addHistogramSeries','addBaselineSeries','addCandlestickSeries'].forEach(m=>{if(typeof ch[m]!=='function')return;const o=ch[m].bind(ch);
-    ch[m]=function(opt){const s=o(opt);SER.push(s);return s;};});
+    ch[m]=function(opt){const s=o(opt),sd=s.setData.bind(s);s.setData=d=>{s.d69=d;return sd(d);};SER.push(s);return s;};});
   const fmtT=t=>{if(typeof t==='string')return fdate(t);if(t&&t.year)return fdate(`${t.year}-${String(t.month).padStart(2,'0')}-${String(t.day).padStart(2,'0')}`);
     if(typeof t==='number')return new Date(t*1000).toLocaleDateString('fr-FR');return'';};
   ch.subscribeCrosshairMove(p=>{if(!p||!p.time||!p.seriesData||!p.point){leg.style.display='none';return;}
-    const items=[];SER.forEach(s=>{const v=p.seriesData.get(s);if(!v)return;const val=v.value!==undefined?v.value:v.close;if(!isFinite(val))return;
+    const items=[];SER.forEach(s=>{let v=p.seriesData.get(s),old='';/* v8.69 : une courbe en % sans séance ce jour-là garde son dernier point, daté */
+      if(!v&&s.pct69&&typeof p.time==='string'&&s.d69){v=s.d69.filter(x=>x.time<=p.time).pop();if(v)old=' <small>au '+fmtT(v.time)+'</small>';}if(!v)return;const val=v.value!==undefined?v.value:v.close;if(!isFinite(val))return;
       const o=s.options(),c=v.color||o.color||o.lineColor||'#E4E4E7',t=o.title||'';
-      items.push(`<span><i style="background:${c}"></i>${esc(t)} <b style="color:${c}">${nf(val,Math.abs(val)<10?3:2)}</b></span>`);});
+      items.push(`<span><i style="background:${c}"></i>${esc(t)} <b style="color:${c}">${s.pct69?(val>0?'+':'')+nf(val,2)+' %':nf(val,Math.abs(val)<10?3:2)}</b>${old}</span>`);});
     if(!items.length){leg.style.display='none';return;}
     leg.innerHTML=`<span><b>${fmtT(p.time)}</b></span>`+items.join('');leg.style.display='flex';});
   el.addEventListener('dblclick',()=>{try{ch.timeScale().fitContent();}catch(e){}});

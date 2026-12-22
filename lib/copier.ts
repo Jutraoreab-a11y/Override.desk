@@ -87,20 +87,23 @@ export async function copyLogRoute(req: Req, res: Res): Promise<void> {
 export function normSym(s: string): string {
   const u = String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (/^(XAUUSD|GOLD|XAU)/.test(u)) return 'XAUUSD'; if (/^(XAGUSD|SILVER|XAG)/.test(u)) return 'XAGUSD';
-  if (/^(UKOIL|BRENT|BRN|XBRUSD|UKO)/.test(u)) return 'BRENT'; if (/^(USOIL|WTI|XTIUSD|CL|USO)/.test(u)) return 'WTI';
+  if (/^(UKOIL|BRENT|BRN|XBRUSD|UKO)/.test(u)) return 'BRENT'; if (/^(USOIL|WTI|XTIUSD|CL(?!P)|USO)/.test(u)) return 'WTI';
   if (/^(US30|DJ30|DOW|WS30)/.test(u)) return 'US30'; if (/^(NAS100|USTEC|NDX|US100)/.test(u)) return 'NAS100'; if (/^(SPX500|US500|SP500)/.test(u)) return 'US500';
   if (/^(GER40|DE40|DAX|GER30)/.test(u)) return 'GER40';
   const m = u.match(/^([A-Z]{6})/); return m ? m[1] : u;
 }
 async function exposure(uid: string, accs: Acc[]) {
-  const T = check(await db().from('fomodesk_active_trades').select('account_id,symbol,side,volume,open_price,current_price,stop_loss,profit,swap').eq('user_id', uid)) as Array<Record<string, number | string | null>>;
+  const T = check(await db().from('fomodesk_active_trades').select('account_id,symbol,side,volume,open_price,current_price,stop_loss,profit,swap').eq('user_id', uid)) as Trade[];
+  return exposureOf(T, accs.reduce((s, a) => s + (+(a.equity || 0)), 0));
+}
+export type Trade = Record<string, number | string | null>;
+export function exposureOf(T: Trade[], eq: number) {
   const by: Record<string, { sym: string; long: number; short: number; net: number; pnl: number; risk: number; riskUnknown: number; n: number; accounts: Set<string> }> = {};
   for (const t of T) { const k = normSym(String(t.symbol)), e = by[k] = by[k] || { sym: k, long: 0, short: 0, net: 0, pnl: 0, risk: 0, riskUnknown: 0, n: 0, accounts: new Set() };
     const v = +(t.volume || 0); if (t.side === 'buy') e.long += v; else e.short += v; e.net += t.side === 'buy' ? v : -v; e.pnl += (+(t.profit || 0)) + (+(t.swap || 0)); e.n++; e.accounts.add(String(t.account_id));
     /* risque jusqu'au stop : P&L latent rapporté à la distance parcourue, prolongé jusqu'au SL (approximation linéaire, sans taille de contrat) */
     const op = +(t.open_price || 0), cp = +(t.current_price || 0), sl = +(t.stop_loss || 0), pr = +(t.profit || 0);
-    if (sl > 0 && op > 0 && cp > 0 && Math.abs(cp - op) > 1e-9) { const perUnit = pr / (t.side === 'buy' ? cp - op : op - cp); e.risk += Math.abs(perUnit * (t.side === 'buy' ? op - sl : sl - op)); } else e.riskUnknown++; }
-  const eq = accs.reduce((s, a) => s + (+(a.equity || 0)), 0);
+    if (sl > 0 && op > 0 && cp > 0 && Math.abs(cp - op) > 1e-9) { const perUnit = pr / (t.side === 'buy' ? cp - op : op - cp); e.risk += Math.max(0, Math.abs(perUnit) * (t.side === 'buy' ? op - sl : sl - op)); }   /* stop déjà en gain : plus de risque */ else e.riskUnknown++; }
   return { equity: eq, rows: Object.values(by).map(e => ({ sym: e.sym, long: +e.long.toFixed(2), short: +e.short.toFixed(2), net: +e.net.toFixed(2), pnl: +e.pnl.toFixed(2), risk: +e.risk.toFixed(2), risk_pct: eq > 0 ? +(e.risk / eq * 100).toFixed(2) : null, risk_unknown: e.riskUnknown, n: e.n, accounts: e.accounts.size })).sort((a, b) => Math.abs(b.pnl) - Math.abs(a.pnl)) };
 }
 

@@ -6,8 +6,8 @@ const LAND={css:"#landing .lp-pb{padding:0 0 64px}\n#landing .lp-pg{display:grid
 const landSeen=()=>{try{return localStorage.getItem('fomo.entered')==='1'}catch(_){return false}};
 const landMark=v=>{try{v?localStorage.setItem('fomo.entered','1'):localStorage.removeItem('fomo.entered')}catch(_){}};
 const landEl=()=>document.getElementById('landing');
-function landShow(){let L=landEl();if(!L){const st=document.createElement('style');st.textContent=LAND.css;document.head.appendChild(st);L=document.createElement('div');L.id='landing';L.innerHTML=LAND.html;document.body.appendChild(L);landWire(L);}if(!L.classList.contains('lp-off'))return;L.classList.remove('lp-off');const o=L.querySelector('#lov');if(o)o.classList.remove('lp-on');L.scrollTop=0;}
-function landHide(){const L=landEl();if(L)L.classList.add('lp-off');}
+function landShow(){let L=landEl();if(!L){const st=document.createElement('style');st.textContent=LAND.css;document.head.appendChild(st);L=document.createElement('div');L.id='landing';L.innerHTML=LAND.html;document.body.appendChild(L);landWire(L);}document.body.classList.add('land69');bootHide();if(!L.classList.contains('lp-off'))return;L.classList.remove('lp-off');const o=L.querySelector('#lov');if(o)o.classList.remove('lp-on');L.scrollTop=0;}
+function landHide(){const L=landEl();if(L)L.classList.add('lp-off');document.body.classList.remove('land69');}
 function landEnter(msg){landMark(true);landHide();try{if(typeof renderAll==='function')renderAll();}catch(e){console.error('bureau',e);}if(msg)toast(msg);}
 function landWire(L){const $=id=>L.querySelector('#'+id),ov=$('lov'),md=$('lmd'),msg=$('lmsg');
   const say=(t,k)=>{msg.textContent=t;msg.className='lp-msg'+(k?' lp-'+k:'')};
@@ -36,7 +36,13 @@ function landWire(L){const $=id=>L.querySelector('#'+id),ov=$('lov'),md=$('lmd')
   $('llk').onclick=async()=>{const em=$('lem').value.trim();if(!okMail(em))return say('Saisissez d\'abord votre e-mail.','err');if(noBase())return say('Connexion indisponible pour le moment : la base de comptes est hors ligne.','err');
     const r=await FLUX.sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:location.href.split('#')[0]}});say(r.error?(r.error.message||'Échec'):'Lien de connexion envoyé à '+em+'.',r.error?'err':'ok')};
 }
+const LAND_BACK=/[?&]code=|access_token=/.test(location.search+location.hash);
+function landWait(){return typeof FLUX==='object'&&!FLUX.booted&&(landSeen()||LAND_BACK);}
+function bootShow(){const d=document.getElementById('boot69');if(d)d.textContent='Ouverture de ton bureau…';}
+function bootHide(){const d=document.getElementById('boot69');if(d)d.remove();document.body.classList.remove('boot69');}
 /* Session ouverte : la page d'accueil se retire ; déconnexion : elle revient. */
-{const _ra=renderAll;renderAll=function(){const r=_ra.apply(this,arguments);if(typeof FLUX==='object'&&FLUX.session){landMark(true);landHide();}else landShow();return r;};}
+{const _ra=renderAll;renderAll=function(){const r=_ra.apply(this,arguments);if(typeof FLUX==='object'&&FLUX.session){landMark(true);landHide();bootHide();}else if(landWait())bootShow();else{bootHide();landShow();}return r;};}
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-act="logout"],[data-act="setlogout"]');if(a){landMark(false);setTimeout(landShow,50);}},true);
-if(!(typeof FLUX==='object'&&FLUX.session))landShow();
+/* v8.69 : déjà connecté sur ce navigateur (ou retour de Google) → écran d'attente neutre jusqu'à la réponse du serveur,
+   au lieu d'afficher la page d'accueil puis de basculer sur le bureau. Au bout de 8 s sans réponse, la page d'accueil s'affiche. */
+if(!(typeof FLUX==='object'&&FLUX.session)){if(landWait()){bootShow();setTimeout(()=>{if(!FLUX.session&&!FLUX.booted){FLUX.booted=true;bootHide();landShow();}},8000);}else landShow();}

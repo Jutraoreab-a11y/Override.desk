@@ -27,13 +27,14 @@ function mktX(){if(!ui.cmX)ui.cmX={main:ui.cmA||'brent',cmp:[],b100:false};if(!A
 const MKT_TO_CMA={brent:'brent',wti:'brent',gold:'gold',silver:'silver'};
 function mktSetMain(k){const X=mktX();X.main=k;X.cmp=X.cmp.filter(c=>c!==k);if(MKT_TO_CMA[k])ui.cmA=MKT_TO_CMA[k];}
 function mktOptions(sel,skip){const A=mktAll(),groups=[...MKT_GROUPS.map(g=>g[0]),'Actions'];
-  return groups.map(g=>`<optgroup label="${g}">${Object.values(A).filter(a=>a.g===g&&!(skip||[]).includes(a.k)).map(a=>`<option value="${a.k}"${a.k===sel?' selected':''}>${esc(a.l)}${mktPts(a.k).length?'':' (à charger)'}</option>`).join('')}</optgroup>`).join('');}
+  return groups.map(g=>`<optgroup label="${g}">${Object.values(A).filter(a=>a.g===g&&!(skip||[]).includes(a.k)&&(a.k!=='dxy'||typeof dxyOn!=='function'||dxyOn(ui.cmA||'brent'))).map(a=>`<option value="${a.k}"${a.k===sel?' selected':''}>${esc(a.l)}${mktPts(a.k).length?'':' (à charger)'}</option>`).join('')}</optgroup>`).join('');}
 function mktBar(){const X=mktX(),A=mktAll();
   return`<div class="mkt-bar noprint">
     <label class="mkt-f"><span>Actif affiché</span><select class="f" data-act="mktmain" aria-label="Actif du graphique principal">${mktOptions(X.main)}</select></label>
     <label class="mkt-f"><span>Superposer</span><select class="f" data-act="mktadd" aria-label="Ajouter un actif en superposition"><option value="">Ajouter un actif…</option>${mktOptions('',[X.main,...X.cmp])}</select></label>
     <label class="mkt-f mkt-tk"><span>Action (ticker)</span><span class="row" style="gap:4px;flex-wrap:nowrap"><input class="f" id="mktTk" placeholder="ex. NVDA" maxlength="12" aria-label="Ajouter une action par ticker"><button class="btn sm" data-act="mkttk">Ajouter</button></span></label>
-    <button class="chip" data-act="mktb100" aria-pressed="${!!X.b100}" title="Rebase chaque courbe à 100 à la première séance commune">Base 100</button>
+    <button class="chip" data-act="mktb100" aria-pressed="${!!X.b100}" title="Toutes les courbes partent de 0 % à la première séance commune de la période">Variation en %</button>
+    ${X.b100?`<span class="chips" style="margin:0" role="group" aria-label="Période de comparaison">${MKT_WIN.map(([w,l])=>`<button class="chip" data-act="mktwin" data-id="${w}" aria-pressed="${(X.win||0)===w}">${l}</button>`).join('')}</span>`:''}
     ${X.cmp.length?`<div class="chips" style="margin:0">${X.cmp.map((k,j)=>`<span class="chip on mkt-c" style="--c:${MKT_COLORS[j%MKT_COLORS.length]}"><i></i>${esc((A[k]||{l:k}).l)}${mktPts(k).length?'':' · à charger'}<button class="x" data-act="mktdel" data-id="${k}" aria-label="Retirer ${esc((A[k]||{l:k}).l)}">×</button></span>`).join('')}</div>`:''}
   </div>`;}
 /* Panneau de chargement pour un actif sans série */
@@ -69,21 +70,28 @@ async function mktLoad(k){const A=mktAll(),a=A[k];if(!a)return;const inp=documen
   ui.mktBusy=null;renderAll();}
 /* Tracé : actif principal, superpositions (échelles propres ou base 100 à la première séance commune).
    Renvoie la fonction de transformation à appliquer aussi à la série principale. */
+/* v8.69 : toutes les courbes en variation %, sur la même fenêtre (début et fin communs), 0 % à la première séance commune */
+const MKT_WIN=[[30,'1 M'],[91,'3 M'],[182,'6 M'],[365,'1 an'],[0,'Tout']];
+function mktPct(P,win){const K=Object.keys(P).filter(k=>P[k].length);if(!K.length)return{};
+  const end=K.map(k=>P[k][P[k].length-1].time).sort()[0];let start=K.map(k=>P[k][0].time).sort().pop();
+  if(win>0){const d=new Date(end+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-win);const s=d.toISOString().slice(0,10);if(s>start)start=s;}
+  const sets=K.map(k=>new Set(P[k].map(x=>x.time))),t0=P[K[0]].map(x=>x.time).find(t=>t>=start&&t<=end&&sets.every(s=>s.has(t)));if(!t0)return{};
+  const o={};K.forEach(k=>{const b=P[k].find(x=>x.time===t0).value;o[k]=b>0?P[k].filter(x=>x.time>=t0&&x.time<=end).map(x=>({time:x.time,value:+((x.value/b-1)*100).toFixed(3)})):[];});return o;}
 function mktDraw(ch,X){const A=mktAll(),keys=[X.main,...X.cmp],P={};keys.forEach(k=>P[k]=mktPts(k));
   let tf=k=>P[k];
-  if(X.b100){const start=keys.filter(k=>P[k].length).map(k=>P[k][0].time).sort().pop();
-    tf=k=>{const L=P[k].filter(x=>x.time>=start);const b=L.length?L[0].value:null;return b?L.map(x=>({time:x.time,value:+(x.value/b*100).toFixed(3)})):[];};}
+  if(X.b100){const N=mktPct(P,X.win);tf=k=>N[k]||[];}
   X.cmp.forEach((k,j)=>{if(!P[k].length)return;const id=X.b100?'right':(j===0?'left':'cmp_'+k);
-    const sr=ch.addLineSeries({priceScaleId:id,color:MKT_COLORS[j%MKT_COLORS.length],lineWidth:1.5,priceLineVisible:false,lastValueVisible:true,title:(A[k]||{l:k}).l});
+    const sr=ch.addLineSeries({priceScaleId:id,color:MKT_COLORS[j%MKT_COLORS.length],lineWidth:1.5,priceLineVisible:false,lastValueVisible:true,title:(A[k]||{l:k}).l+(X.b100?' (%)':'')});sr.pct69=!!X.b100;
     if(!X.b100)ch.priceScale(id).applyOptions(j===0?{visible:true,borderColor:'#27272A'}:{visible:false});
     sr.setData(tf(k));});
   return tf;}
 /* Interactions du sélecteur */
 document.addEventListener('change',e=>{const el=e.target;if(!el.dataset)return;const v=el.value;
   if(el.dataset.act==='mktmain'){mktSetMain(v);save();renderAll();}
-  else if(el.dataset.act==='mktadd'&&v){const X=mktX();if(!X.cmp.includes(v)&&v!==X.main)X.cmp.push(v);if(X.cmp.length>6)X.cmp.shift();save();renderAll();}});
+  else if(el.dataset.act==='mktadd'&&v){const X=mktX();if(!X.cmp.includes(v)&&v!==X.main)X.cmp.push(v);X.b100=true;if(X.cmp.length>6)X.cmp.shift();save();renderAll();}});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act]');if(!b)return;const id=b.dataset.id,X=mktX();
   switch(b.dataset.act){
+    case 'mktwin':X.win=+id;save();renderAll();break;
     case 'mktb100':X.b100=!X.b100;save();renderAll();break;
     case 'mktdel':X.cmp=X.cmp.filter(k=>k!==id);save();renderAll();break;
     case 'mktload':mktLoad(id);break;

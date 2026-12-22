@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/backend.test.ts",
+    "test": "node --import ./tests/ts-hook.mjs --test tests/backend.test.ts",
+    "audit": "node --test tests/audit-calculs.mjs tests/audit-chargement.mjs tests/audit-pdf.mjs",
     "e2e": "node tests/e2e.mjs"
   },
   "dependencies": {

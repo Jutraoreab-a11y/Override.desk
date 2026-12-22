@@ -118,7 +118,7 @@ function colChart(labels,vals,o={}){
   if(o.line){const lv=o.line.vals.map(v=>v===null||v===undefined?NaN:v),lmx=Math.max(...lv.filter(isFinite)),lmn=Math.min(0,...lv.filter(isFinite)),Yl=o.line.same?Y:v=>T+(lmx-v)/((lmx-lmn)||1)*ih;
     s+=`<polyline points="${lv.map((v,i)=>isFinite(v)?`${L+gw*i+gw/2},${Yl(v)}`:'').filter(Boolean).join(' ')}" fill="none" stroke="${o.line.c||'var(--hi)'}" stroke-width="1.6"/>`;
     lv.forEach((v,i)=>{if(isFinite(v)){s+=`<circle cx="${L+gw*i+gw/2}" cy="${Yl(v)}" r="2.6" fill="${o.line.c||'var(--hi)'}"/>`;if(n<=26)s+=`<text x="${L+gw*i+gw/2+4}" y="${Yl(v)-6}" class="vl" style="fill:${o.line.c||'var(--hi)'}">${esc(String(o.line.fmt?o.line.fmt(v):auto(v)))}</text>`;}});
-    if(!o.line.same)[lmx,lmn].forEach(v=>{s+=`<text x="${L+iw+6}" y="${Yl(v)+3}" class="ax">${o.line.fmt?o.line.fmt(v):nf(v,0)}</text>`;});}
+    if(!o.line.same&&isFinite(lmx))[lmx,lmn].forEach(v=>{s+=`<text x="${L+iw+6}" y="${Yl(v)+3}" class="ax">${o.line.fmt?o.line.fmt(v):nf(v,0)}</text>`;});}
   s+=`<line x1="${L}" x2="${L+iw}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--line2)"/>`;
   return s+'</svg>';
 }

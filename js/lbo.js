@@ -61,7 +61,7 @@ function lboModel(d,ov){
     Y.push({t,rev:rv,g:g*100,m:eb/rv*100,syn,eb,da,ebit,iS,iM,tax,capex,dB,fcf,am,sw,senO:sen,senC,mez:mez0,cash:cashC,nd,lev:eb>0?nd/eb:NaN,dscr:(iS+iM+am)>0?fcf/(iS+iM+am):NaN});
     rev=rv;sen=senC;cash=cashC;}
   const yH=Y[H-1],evX=yH.eb>0?yH.eb*(+P.exitMult)*disc:yH.rev*(+T.evs||0)*disc,eqX=evX-yH.nd,moic=eq0>0?eqX/eq0:NaN,irr=eq0>0&&eqX>0?Math.pow(eqX/eq0,1/H)-1:NaN;
-  const m0e=ev0/(e0||1),bridge={growth:(yH.eb-e0)*m0e,mult:(+P.exitMult-m0e)*yH.eb,delev:sen0+mez0-yH.nd,fees:-fees};
+  const m0e=ev0/(e0||1),bridge={growth:(yH.eb-e0)*m0e,mult:evX-yH.eb*m0e,delev:sen0+mez0-yH.nd,fees:-fees};
   return{T,P,H,rate,rev0,e0,ev0,fees,sen0,mez0,eq0,Y,disc,neg,senW,capped:sen0<senW-1e-9,evX,eqX,moic,irr,bridge,lev0:e0>0?(sen0+mez0)/e0:NaN,senLev0:e0>0?sen0/e0:NaN,minDscr:Math.min(...Y.map(y=>y.dscr).filter(isFinite)),maxLev:Math.max(...Y.map(y=>y.lev).filter(isFinite))};
 }
 function lboChecks(M){const P=M.P;return[
