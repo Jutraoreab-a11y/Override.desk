@@ -131,10 +131,14 @@ export async function copierRoute(req: Req, res: Res): Promise<void> {
     if (!x && b.login && /^\d{3,15}$/.test(String(b.login))) {
       const acc = check(await db().from('fomodesk_trading_accounts').upsert({ user_id: uid, platform: 'MT5', login: String(b.login), server: b.server ? String(b.server) : null, account_type: 'Démo', currency: 'USD' }, { onConflict: 'user_id,platform,login,server' }).select('id').single()) as { id: string };
       await adopt(uid); x = (await all(uid)).rows.find(y => y.c.account_id === acc.id); }
-    if (!x) throw new HttpError(404, 'Compte introuvable');
-    const c = x.c, num = (v: unknown, lo: number, hi: number) => Math.max(lo, Math.min(hi, +(v as number) || 0));
+    const ids = Array.isArray(b.ids) ? b.ids.map(String).slice(0, 100) : [], group = rows.filter(y => ids.includes(y.r.id));
+    if (ids.length ? group.length !== new Set(ids).size : !x) throw new HttpError(404, 'Compte introuvable');
+    /* v8.71 : réglage en groupe — ids: [...] applique le même réglage à plusieurs comptes (un seul Maître possible) */
+    const T = group.length ? group : [x as { r: Row; c: Cfg }]; if (b.role === 'master' && T.length > 1) throw new HttpError(400, 'Un seul compte peut être Maître');
+    const num = (v: unknown, lo: number, hi: number) => Math.max(lo, Math.min(hi, +(v as number) || 0));
+    for (const t of T) { const c = t.c;
     if (b.role !== undefined) { if (!['master', 'slave', 'monitor'].includes(String(b.role))) throw new HttpError(400, 'Rôle : master, slave ou monitor');
-      if (b.role === 'master') for (const y of rows) if (y.r.id !== x.r.id && y.c.role === 'master') { y.c.role = 'monitor'; await save(y.r.id, y.c); }
+      if (b.role === 'master') for (const y of rows) if (y.r.id !== t.r.id && y.c.role === 'master') { y.c.role = 'monitor'; await save(y.r.id, y.c); }
       c.role = b.role as Cfg['role']; }
     if (typeof b.copy_active === 'boolean') c.copy_active = b.copy_active;
     if (b.risk_percent !== undefined) c.risk_percent = num(b.risk_percent, 0.01, 10);
@@ -148,7 +152,8 @@ export async function copierRoute(req: Req, res: Res): Promise<void> {
     if (b.daily_max_loss_percent !== undefined) c.daily_max_loss_percent = num(b.daily_max_loss_percent, 0, 50);
     if (b.reactivate === true) { c.paused_risk = false; c.paused_risk_at = null;
       check(await db().from('fomodesk_audit_events').insert({ workspace_id: null, user_id: uid, module: 'copier', path: 'risk/' + c.login, mode: 'control', new_value: { event: 'REACTIVATED', login: c.login } })); }
-    await save(x.r.id, c); send(res, 200, { ok: true }); return;
+    await save(t.r.id, c); }
+    send(res, 200, { ok: true, n: T.length }); return;
   }
   throw new HttpError(405, 'Méthode non prise en charge');
 }

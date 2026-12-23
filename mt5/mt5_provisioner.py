@@ -12,7 +12,7 @@ Fonctionne sous Windows (Windows Server, PC) et sous Linux / macOS avec Wine. Bi
 
 Variables d'environnement :
   PROVISIONER_TOKEN   jeton du provisionneur (le même que sur Vercel) — obligatoire
-  FOMO_API            https://override-desk.vercel.app (par défaut)
+  FOMO_API            https://faucondev-fomodesk.157-180-44-243.sslip.io (par défaut)
   MT5_TEMPLATE        dossier d'un MetaTrader 5 installé et à jour (contient terminal64.exe)
                       Wine : un préfixe Wine complet dont drive_c/Program Files/MetaTrader 5 contient MT5
   MT5_INSTANCES       dossier des terminaux créés (par défaut ./mt5-instances)
@@ -25,7 +25,7 @@ que le temps de la première connexion (le fichier de démarrage est ensuite pur
 import getpass, hashlib, json, os, shutil, signal, subprocess, sys, time, urllib.error, urllib.request
 from pathlib import Path
 
-API = os.environ.get("FOMO_API", "https://override-desk.vercel.app").rstrip("/")
+API = os.environ.get("FOMO_API", "https://faucondev-fomodesk.157-180-44-243.sslip.io").rstrip("/")
 TOKEN = os.environ.get("PROVISIONER_TOKEN", "")
 TEMPLATE = Path(os.environ.get("MT5_TEMPLATE", "mt5-template")).expanduser()
 INST = Path(os.environ.get("MT5_INSTANCES", "mt5-instances")).expanduser().resolve()

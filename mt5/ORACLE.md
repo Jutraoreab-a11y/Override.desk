@@ -26,7 +26,7 @@ ssh -i ~/Downloads/ssh-key-*.key ubuntu@IP_PUBLIQUE
 Puis, une fois connecté à la machine Oracle, lancez la commande suivante en remplaçant JETON par la valeur de `PROVISIONER_TOKEN`. Ce jeton se trouve dans `~/.fomo-provisioner.env` sur votre Mac et sur Vercel.
 
 ```bash
-curl -fsSL https://override-desk.vercel.app/mt5/oracle-setup.sh | bash -s -- JETON
+curl -fsSL https://faucondev-fomodesk.157-180-44-243.sslip.io/mt5/oracle-setup.sh | bash -s -- JETON
 ```
 
 L'installation dure 10 à 20 minutes. Elle installe la mémoire d'échange, Wine, un écran virtuel, MetaTrader 5 et le provisionneur en service : il redémarre seul et se lance avec la machine.

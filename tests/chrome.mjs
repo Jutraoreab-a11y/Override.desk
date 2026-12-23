@@ -9,11 +9,13 @@ const T = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charse
 /* Supabase simulé : session renvoyée si localStorage.test_session = 1 */
 const SB = `window.supabase={createClient(){const s=localStorage.test_session==='1'?{access_token:'t',user:{id:'u1',email:'test@exemple.fr',user_metadata:{}}}:null;
  return{auth:{getSession:()=>new Promise(r=>setTimeout(()=>r({data:{session:s}}),400)),onAuthStateChange(f){window.__auth=f;setTimeout(()=>f('INITIAL_SESSION',s),50);return{data:{subscription:{unsubscribe(){}}}};}}};}};`;
-export async function start() {
-  const srv = http.createServer((q, r) => { const u = new URL(q.url, 'http://x'), p = decodeURIComponent(u.pathname);
+/* api(chemin, methode, corps) : réponse simulée { s, j } ; rien = 503 */
+export async function start({ api } = {}) {
+  const srv = http.createServer(async (q, r) => { const u = new URL(q.url, 'http://x'), p = decodeURIComponent(u.pathname);
     if (p === '/sb.js') { r.setHeader('content-type', T['.js']); return r.end(SB); }
     if (p.startsWith('/api/')) { r.setHeader('content-type', 'application/json');
       if (p === '/api/v1/status') return setTimeout(() => r.end(JSON.stringify({ backend: true, supabase: { url: 'http://localhost', anonKey: 'x' } })), 500);
+      if (api) { let t = ''; for await (const c of q) t += c; const x = await api(p, q.method, t ? JSON.parse(t) : null, u); if (x) { r.statusCode = x.s || 200; return r.end(JSON.stringify(x.j)); } }
       r.statusCode = 503; return r.end('{"error":"API simulée"}'); }
     const f = path.join(ROOT, p === '/' ? 'index.html' : p);
     if (!f.startsWith(ROOT) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { r.statusCode = 404; return r.end(); }

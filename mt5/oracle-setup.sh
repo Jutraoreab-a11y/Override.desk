@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # FOMO.DESK — installation du serveur de copie MT5 sur Oracle Cloud Always Free (Ubuntu 22.04 / 24.04, x86_64)
-# Usage : curl -fsSL https://override-desk.vercel.app/mt5/oracle-setup.sh | bash -s -- <PROVISIONER_TOKEN>
+# Usage : curl -fsSL https://faucondev-fomodesk.157-180-44-243.sslip.io/mt5/oracle-setup.sh | bash -s -- <PROVISIONER_TOKEN>
 # Installe : mémoire d'échange 4 Go, Wine (WineHQ stable), écran virtuel Xvfb, MetaTrader 5 (modèle),
 #            le provisionneur FOMO.DESK en service systemd (redémarre seul, démarre avec la machine).
 set -euo pipefail
 TOKEN="${1:-${PROVISIONER_TOKEN:-}}"
-API="${FOMO_API:-https://override-desk.vercel.app}"
+API="${FOMO_API:-https://faucondev-fomodesk.157-180-44-243.sslip.io}"
 [ ${#TOKEN} -ge 24 ] || { echo "Usage : bash oracle-setup.sh <PROVISIONER_TOKEN>"; exit 1; }
 [ "$(uname -m)" = "x86_64" ] || { echo "Machine x86_64 requise (forme VM.Standard.E2.1.Micro). Les machines ARM (Ampere) ne font pas tourner MetaTrader 5."; exit 1; }
 HOME_DIR="$HOME"; BASE="$HOME_DIR/fomo-mt5"; TPL="$BASE/mt5-template"

@@ -61,7 +61,7 @@ function renderPFStocks(){
         </tbody></table></div></div>
         <div class="s5" style="min-width:0"><div class="stats" style="grid-template-columns:1fr 1fr">
           <div class="stat"><div class="k">Performance de la ligne</div><div class="x ${l.perf<0?'down':''}">${sgn(l.perf)}</div><div class="d">${(l.pnlE>=0?'+':'')+nf(l.pnlE,0)} €</div></div>
-          <div class="stat"><div class="k">Décision du volet 2</div><div class="x" style="font-size:15px">${l.R.positive?'Positive':'Négative'}</div><div class="d">score ${l.R.score}/100</div></div>
+          <div class="stat"><div class="k">Décision du volet 2</div><div class="x" style="font-size:15px">${{pos:'Positive',watch:'À surveiller',neg:'Négative'}[l.R.level]}</div><div class="d">score ${l.R.score}/100</div></div>
           <div class="stat"><div class="k">Prix d'achat cible</div><div class="x">${nf(l.R.buy,2)}</div><div class="d">renforcement sous ce prix</div></div>
           <div class="stat"><div class="k">Stop de la ligne / objectif</div><div class="x" style="font-size:15px">${nf(l.stop,2)} / ${nf(l.R.tp,2)}</div><div class="d">PRU − ${nf(S.an.crit.sl,0)} % / take-profit du volet 2</div></div>
         </div></div>

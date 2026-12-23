@@ -3,7 +3,8 @@
    Avec backend et session, chaque actualisation interroge les endpoints /api/v1/... et remplace les données. */
 const FLUX={on:false,status:null,sb:null,session:null,catalog:null,err:'',busy:false,at:null};
 const CRED_LABELS={apiKey:'Clé API',apiSecret:'Secret API',passphrase:'Passphrase',keyName:'Nom de la clé (CDP)',privateKey:'Clé privée EC (PEM)',accessToken:'Jeton d\'accès OAuth',flexToken:'Jeton Flex',flexQueryId:'N° de requête Flex',addresses:'Adresses publiques BTC (une par ligne)',url:'Adresse de la passerelle',token:'Jeton de la passerelle'};
-const liveBase=()=>(S.liveCfg&&S.liveCfg.base)||'';
+/* v8.70 : une ancienne adresse Vercel enregistrée (hébergement coupé) est ignorée → même site */
+const liveBase=()=>{const b=(S.liveCfg&&S.liveCfg.base)||'';return /(^|\/\/)override-desk\.vercel\.app/.test(b)?'':b;};
 /* Sans adresse de backend, la page ne sonde le même site que si elle est servie en http(s) hors de l'aperçu claude.ai. */
 const liveReachable=()=>!!liveBase()||(/^https?:$/.test(location.protocol)&&!/(^|\.)(claude\.ai|claudeusercontent\.com)$/.test(location.hostname));
 async function liveApi(path,opt={}){
@@ -81,7 +82,7 @@ function renderFlux(){
       :!st.backend?'<p class="note">Backend joignable mais Supabase non configuré (SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY) : données locales.</p>'
       :FLUX.session?`<p class="note">Session ouverte : ${esc(FLUX.session.user.email||'')}. Dernière actualisation : ${FLUX.at?new Date(FLUX.at).toLocaleTimeString('fr-FR'):'—'}${FLUX.err?` · <span class="down">${esc(FLUX.err)}</span>`:''}</p><div class="row"><button class="btn pri sm" data-act="liverefresh">Actualiser les flux</button><button class="btn sm" data-act="logout">Se déconnecter</button></div>`
       :`<p class="note">Connectez-vous pour activer les flux live (lien de connexion envoyé par e-mail).</p><div class="row"><input class="f" id="liveEmail" type="email" placeholder="votre e-mail" style="max-width:260px"><button class="btn pri sm" data-act="login">Recevoir le lien</button></div>`}
-    <div class="fields" style="margin-top:10px">${LF('Adresse du backend (vide = même site)','liveCfg.base','t',{ph:'https://override-desk.vercel.app'})}</div>${(()=>{const m=LIVE_MOD[ui.tab];if(!['bp','an','cm'].includes(m))return'';if(!S.aiSrc)S.aiSrc={};const c=(FLUX.ai||{})[m+':'+liveSubj(m)],r=c&&c.record;
+    <div class="fields" style="margin-top:10px">${LF('Adresse du backend (vide = même site)','liveCfg.base','t',{ph:'https://faucondev-fomodesk.157-180-44-243.sslip.io'})}</div>${(()=>{const m=LIVE_MOD[ui.tab];if(!['bp','an','cm'].includes(m))return'';if(!S.aiSrc)S.aiSrc={};const c=(FLUX.ai||{})[m+':'+liveSubj(m)],r=c&&c.record;
       return`<div class="fields" style="margin-top:6px">${LF(`Source de l'ingestion IA : ${{bp:'étude de marché',an:'états financiers',cm:'séries de cours'}[m]} de « ${esc(liveSubj(m))} »`,'aiSrc.'+liveSrcKey(m),'t',{ph:'https://… (page lue par Claude sur Recalculer)'})}</div>
       <p class="note">${r?`Dernière extraction en base : ${new Date(r.timestamp_retrieved).toLocaleString('fr-FR')} · confiance ${nf(+r.confidence_score,2)} · ${c.stale?'à revalider':'valide'} · lue à 0 jeton.`:'Aucune extraction en base pour ce sujet.'} L'API Anthropic n'est appelée que sur « Recalculer » (ou à l'initialisation d'un dossier), pour ce seul volet, et seulement si l'extraction stockée est périmée.</p>`;})()}<div class="row" style="margin-top:6px"><button class="btn sm" data-act="liveinit">Tester la connexion au backend</button></div>
     <div class="tw" style="margin-top:10px"><table class="tbl"><thead><tr><th>Connecteur</th><th>Statut</th><th>Détail</th></tr></thead><tbody>

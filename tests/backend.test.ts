@@ -218,3 +218,28 @@ test('copieur : symboles des courtiers regroupés, exposition nette et risque ju
   assert.deepEqual([e.long, e.short, e.net, e.pnl, e.risk, e.risk_pct, e.risk_unknown, e.accounts], [1, 0.4, 0.6, 58, 500, 5, 1, 2]);
   assert.equal(g.risk, 0, 'stop placé en gain : aucun risque restant');
 });
+
+test('v8.71 — copieur en groupe : même réglage sur plusieurs comptes, un seul Maître, mots de passe conservés', async () => {
+  process.env.SUPABASE_URL = 'http://sb.test'; process.env.SUPABASE_SERVICE_ROLE_KEY = 'sb_secret_test';
+  const { copierRoute } = await import('../lib/copier.js'); const { encrypt: E, decrypt: D } = await import('../lib/crypto.js');
+  const mk = (i: number, role: string) => ({ id: 'c' + i, user_id: 'u', broker: 'mt5c', label: 'Compte ' + i, credentials_enc: E(JSON.stringify({ label: 'Compte ' + i, login: '100' + i, server: 'S', password: 'x' + i, active: true, account_id: 'a' + i, role })) as string });
+  const T = [mk(1, 'master'), mk(2, 'monitor'), mk(3, 'monitor'), mk(4, 'monitor')], F = globalThis.fetch, cfg = (i: number) => JSON.parse(D(T[i - 1].credentials_enc));
+  globalThis.fetch = (async (u: RequestInfo | URL, o?: RequestInit) => { const url = new URL(typeof u === 'object' && 'url' in u ? u.url : String(u)), m = o?.method || 'GET', J = (v: unknown) => new Response(JSON.stringify(v), { status: 200, headers: { 'content-type': 'application/json' } });
+    if (url.pathname.endsWith('/auth/v1/user')) return J({ id: 'u', aud: 'authenticated', email: 't@t.test' });
+    if (url.pathname.endsWith('/fomodesk_broker_connections')) { if (m === 'PATCH') { const r = T.find(x => 'eq.' + x.id === url.searchParams.get('id'))!; Object.assign(r, JSON.parse(String(o?.body))); return new Response(null, { status: 204 }); } return J(T); }
+    return J([]); }) as typeof fetch;
+  const call = (b: unknown) => new Promise<{ s: number; j: Record<string, unknown> }>((ok, ko) => { let s = 200; const r = { status(x: number) { s = x; return r; }, setHeader() { return r; }, json(j: Record<string, unknown>) { ok({ s, j }); }, end() { ok({ s, j: {} }); } };
+    copierRoute({ method: 'PATCH', headers: { authorization: 'Bearer jeton' }, query: {}, body: b } as never, r as never).catch(e => 'code' in e ? ok({ s: e.code, j: { error: e.message } }) : ko(e)); });
+  try {
+    const r = await call({ ids: ['c2', 'c3'], role: 'slave', copy_active: true, lot_mode: 'risk_percent', risk_percent: 0.5 }); assert.deepEqual([r.s, r.j.n], [200, 2]);
+    assert.deepEqual([1, 2, 3, 4].map(i => cfg(i).role), ['master', 'slave', 'slave', 'monitor']); assert.deepEqual([cfg(2).risk_percent, cfg(3).risk_percent, cfg(2).password, cfg(3).password], [0.5, 0.5, 'x2', 'x3']);
+    assert.equal((await call({ ids: ['c2', 'c3'], role: 'master' })).s, 400); assert.equal((await call({ ids: ['c2', 'inconnu'], copy_active: false })).s, 404); assert.equal(cfg(2).copy_active, true, 'rien n\'est changé si un compte est inconnu');
+    await call({ ids: ['c2'], role: 'master' }); assert.deepEqual([1, 2].map(i => cfg(i).role), ['monitor', 'master']);
+  } finally { globalThis.fetch = F; }
+});
+
+test('v8.71 — cours : nouveau format en colonnes, courbe du Brent, rotation des sauvegardes', async () => {
+  const R = await import('../lib/public-refresh.js'), O = await import('../lib/oil-stocks.js'), C = await import('../lib/connector.js');
+  assert.deepEqual(R.lastClose({ data: { cols: ['t', 'o', 'c'], v: [['2026-12-22', '2026-12-23'], [1, 2], [2, 3.5]] } } as never), { c: 3.5, t: '2026-12-23' });
+  assert.equal(typeof O.brentCurve, 'function'); assert.equal(typeof C.rotate, 'function');
+});

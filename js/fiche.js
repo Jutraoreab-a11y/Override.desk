@@ -50,10 +50,10 @@ function ficheApply(a,b,tk,isNew){const sx=fiSfx(tk),cur=FI_CUR[sx]||b.cur||'USD
   const row=UNIV.rows.find(r=>r[0]===tk),ind=row?UNIV.ind[row[2]]:null,fx=fxConv(b.cur,cur);
   const pt=b.pt&&isFinite(b.pt.avg)?{n:b.pt.numPriceTargets,avg:b.pt.avg,low:b.pt.low,high:b.pt.high,med:b.pt.median,cur:b.pt.currency}:null;
   if(pt&&/^(GBX|GBp|ZAc|ILA)$/.test(pt.cur||'')){['avg','low','high','med'].forEach(k=>pt[k]=pt[k]/100);pt.cur=cur;}
-  Object.assign(a,{n:a.n&&!isNew?a.n:(row?row[1]:tk),cur,rcur:b.cur,fx:isFinite(fx)?Math.round(fx*1e6)/1e6:1,fxNote:b.cur!==cur?(isFinite(fx)?`${b.cur} → ${cur} : ${FX_ECB.s}`:`taux ${b.cur}/${cur} non publié par la BCE : conversion à vérifier`):'',
+  Object.assign(a,{n:a.n&&!isNew&&!nmKo(a.n,tk)?a.n:(b.nm||(row?row[1]:tk)),cur,rcur:b.cur,fx:isFinite(fx)?Math.round(fx*1e6)/1e6:1,fxNote:b.cur!==cur?(isFinite(fx)?`${b.cur} → ${cur} : ${FX_ECB.s}`:`taux ${b.cur}/${cur} non publié par la BCE : conversion à vérifier`):'',
     y:b.y.map(y=>'FY'+y),rev:z('rev'),ebitda:z('ebitda'),ni,eps:z('eps'),fcf:z('fcf'),nd:z('nd'),roe,shares:z('sh')[L]||a.shares,
     ebit:z('ebit'),int:z('int'),tax:z('tax'),eq,assets:z('assets'),capex:z('capex'),cfo:z('cfo'),dps:z('dps'),
-    est:ficheEst(b,ind?ind.g5:NaN),hist:(b.h||[]).map(([d,p])=>[d,p/cent]),ed:b.ed||null,edTxt:b.edTxt||'',xd:b.xd||null,pt,beta:b.beta||null,cal:b.cal||[],
+    est:ficheEst(b,ind?ind.g5:NaN),hist:(b.h||[]).map(([d,p])=>[d,p/cent]),ed:b.ed||null,edTxt:b.edTxt||'',xd:b.xd||null,pt,beta:b.beta||null,ttm:b.ttm||a.ttm||null,eps0:b.eps0??a.eps0??null,cal:b.cal||[],
     src:'https://stockanalysis.com'+b.sa+'/financials/',sa:b.sa.replace(/^\//,''),srcNote:'Comptes S&P Global Market Intelligence (stockanalysis.com)',fv:FICHE_V,ficheAt:b.at||FICHE_DATA.at});
   if(isFinite(b.px)&&b.px>0&&!a.pxManual){a.price=Math.round(b.px/cent*100)/100;a.pxDate=fdate(b.pxd);a.pxSrc=`stockanalysis.com, clôture du ${fdate(b.pxd)}`;}
   const E=a.est;if(E.eps[0]!==null)a.epsE=Math.round(E.eps[0]*1000)/1000;
@@ -194,6 +194,8 @@ async function fiReadJson(url){let t;
   /* v8.37 : hors de l'application Claude, lecture par le serveur FOMO.DESK */
   if(!(typeof AI==='object'&&AI.mcp)){const m=String(url).match(/^https:\/\/stockanalysis\.com(\/[^?]+?)\/__data\.json/);if(!m)throw new Error('lecture impossible hors de Claude');const r=await fetch('/api/v1/sa?p='+encodeURIComponent(m[1]));if(!r.ok){let e='';try{e=(await r.json()).error;}catch(x){}throw new Error(e||'HTTP '+r.status);}t=await r.text();}
   else t=await aiPage(url);const m=String(t).match(/\{[\s\S]*\}/);if(!m)throw new Error('page vide');return fiDecode(JSON.parse(m[0]));}
+/* v8.71 : historique de cours, ancien format (liste) ou nouveau format en colonnes */
+function saHist(j){const d=j&&j.data;if(!d)return null;if(Array.isArray(d.data))return d.data;if(!Array.isArray(d.cols)||!Array.isArray(d.v))return null;const i=d.cols.indexOf('t'),k=d.cols.indexOf('c')>=0?d.cols.indexOf('c'):d.cols.indexOf('a');return i<0||k<0?null:d.v[i].map((t,n)=>({t,c:+d.v[k][n]}));}
 async function ficheFetch(tk){const m=String(tk).match(/^(.+)\.([A-Z]+)$/),EX={SS:'sha',SZ:'she',AS:'ams',L:'lon',MC:'bme',AX:'asx',PA:'epa',TW:'tpe',T:'tyo',SW:'swx',TO:'tsx',KS:'krx',KQ:'kosdaq',SR:'tadawul',F:'etr',DE:'etr',HK:'hkg',MI:'bit',BR:'ebr',ST:'sto',CO:'cph',HE:'hel',OL:'osl',NS:'nse',BO:'bom',SA:'bvmf',MX:'bmv',JO:'jse',SI:'sgx',V:'tsxv',VI:'vie',WA:'wse',IR:'ise',NZ:'nzx',IS:'ist',TA:'tase',JK:'idx',BK:'set',KL:'klse',LS:'eli',AT:'athex'};
   const p=m?(EX[m[2]]?`/quote/${EX[m[2]]}/${m[2]==='HK'?String(+m[1]):m[1]}`:null):'/stocks/'+tk.toLowerCase().replace('-','.');if(!p)throw new Error('place de cotation non couverte');
   const U=s=>`https://stockanalysis.com${p}${s}/__data.json?x-sveltekit-invalidated=001`,M6=v=>typeof v==='number'?Math.round(v/1e4)/100:null;
@@ -205,9 +207,12 @@ async function ficheFetch(tk){const m=String(tk).match(/^(.+)\.([A-Z]+)$/),EX={S
   if(fo&&fo.details&&fo.details.currency)b.cur=fo.details.currency;
   const bf=bal&&bal.financialData,cff=cf&&cf.financialData;if(bf){b.assets=g(bf,'assets',M6);b.eq=g(bf,'equity',M6);b.nd=g(bf,'netcash',v=>-M6(v));}if(cff){b.capex=g(cff,'capex',v=>-M6(v));b.cfo=g(cff,'ncfo',M6);}
   const A=fc&&fc.estimates&&fc.estimates.table&&fc.estimates.table.annual;if(A){const nx=[1,2,3].map(k=>String(+fy[fy.length-1]+k)),pk=(k,cv)=>nx.map(y=>{const i=A.fiscalYear.indexOf(y),v=i>=0&&A[k]?A[k][i]:null;return typeof v==='number'?(cv?cv(v):v):null;});
-    b.e={y:nx,rev:pk('revenue',M6),eps:pk('eps',v=>Math.round(v*1000)/1000),ebit:pk('operatingIncome',M6),ni:pk('netIncome',M6),fcf:pk('freeCashFlow',M6),n:pk('analysts')};b.pt=fc.priceTargets||null;}
+    b.e={y:nx,rev:pk('revenue',M6),eps:pk(A.eps?'eps':'adjustedEps',v=>Math.round(v*1000)/1000),ebit:pk('operatingIncome',M6),ni:pk('netIncome',M6),fcf:pk('freeCashFlow',M6),n:pk('analysts')};b.pt=fc.priceTargets||null;
+    {const E0=A.eps||A.adjustedEps||[],i0=A.fiscalYear.indexOf(fy[fy.length-1]);b.eps0=i0>=0&&typeof E0[i0]==='number'?E0[i0]:null;}}   /* v8.71 : BPA ajusté N-1, seule base comparable au consensus */
+  if(f.datekey&&f.datekey[0]==='TTM'){const t0=(k,cv)=>typeof (f[k]||[])[0]==='number'?(cv?cv(f[k][0]):f[k][0]):null;b.ttm={rev:t0('revenue',M6),ebitda:t0('ebitda',M6),ebit:t0('ebit',M6),ni:t0('netinc',M6),fcf:t0('fcf',M6),eps:t0('epsdil',v=>Math.round(v*100)/100)};}
+  {const ov=await tryJ('');if(ov){const w=String(ov.description||'').match(/^(.{2,60}?)(?:,|\s(?:designs|engages|operates|provides|develops|offers|manufactures|together|through|is|and its)\b)/);if(w)b.nm=w[1].trim();}}
   if(st&&st.dates){const d=st.dates.data||[];b.ed=(d.find(x=>x.id==='earningsdate')||{}).value||null;b.edTxt=st.dates.text||'';b.xd=(d.find(x=>x.id==='exdivdate')||{}).value||null;const sp=(st.stockPrice&&st.stockPrice.data)||[];b.beta=+((sp.find(x=>x.id==='beta')||{}).hover)||null;}
-  const H=hi&&hi.data&&hi.data.data;if(Array.isArray(H)&&H.length){const s=[...H].sort((x,y)=>x.t<y.t?-1:1);b.px=s[s.length-1].c;b.pxd=s[s.length-1].t;b.h=s.filter((x,i)=>i%5===0||i===s.length-1).map(x=>[x.t,x.c]);}
+  const H=saHist(hi);if(Array.isArray(H)&&H.length){const s=[...H].sort((x,y)=>x.t<y.t?-1:1);b.px=s[s.length-1].c;b.pxd=s[s.length-1].t;b.h=s.filter((x,i)=>i%5===0||i===s.length-1).map(x=>[x.t,x.c]);}
   if(!b.rev.some(v=>v!==null))throw new Error('comptes illisibles');
   fiStore()[String(tk).toUpperCase()]=b;fiSave();return b;}
 

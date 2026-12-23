@@ -6,6 +6,7 @@
    - variation API et consensus (calendrier Investing.com), si la page répond au serveur.
    Réponse mise en cache 15 minutes par Vercel : une rafale de clics ne relit pas les sources. */
 import { send, q, type Req, type Res } from './http.js';
+import { eiaLevels } from './oil-stocks.js';
 
 const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36 FOMO.DESK';
 const get = async (u: string, ms = 9000): Promise<string> => {
@@ -26,8 +27,16 @@ export function devalue(j: { nodes?: Array<{ type?: string; data?: unknown[] } |
   return R(0);
 }
 /** Dernière clôture d'un historique stockanalysis décodé. */
+/** Historique stockanalysis.com : ancien format (liste de séances) ou format en colonnes { cols, v } vu le 23/12/2026. « aSameAsC » : la colonne c manque parfois. */
+export function histRows(o: unknown): Array<{ t: string; c: number }> {
+  const d = (o as { data?: { data?: unknown; cols?: string[]; v?: unknown[][] } })?.data; if (!d) return [];
+  if (Array.isArray(d.data)) return d.data as Array<{ t: string; c: number }>;
+  if (!Array.isArray(d.cols) || !Array.isArray(d.v)) return [];
+  const i = d.cols.indexOf('t'), j = d.cols.indexOf('c') >= 0 ? d.cols.indexOf('c') : d.cols.indexOf('a'); if (i < 0 || j < 0) return [];
+  return (d.v[i] as string[]).map((t, k) => ({ t, c: Number((d.v as unknown[][])[j][k]) }));
+}
 export function lastClose(o: unknown): { c: number; t: string } | null {
-  const rows = (o as { data?: { data?: Array<{ t: string; c: number }> } })?.data?.data;
+  const rows = histRows(o);
   if (!Array.isArray(rows) || !rows.length) return null;
   const s = [...rows].filter(r => r && typeof r.c === 'number' && r.c > 0).sort((a, b) => (a.t < b.t ? -1 : 1)); const l = s[s.length - 1];
   return l ? { c: l.c, t: l.t } : null;
@@ -67,10 +76,8 @@ export async function refreshData(pxIn: string[], want: Set<string>): Promise<Re
   const err: Record<string, string> = {}, out: Record<string, unknown> = { at: new Date().toISOString(), err };
   const tasks: Array<Promise<void>> = [];
   if (want.has('fx')) tasks.push(get('https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml').then(x => { const r = ecbRates(x); if (r) out.fx = { ...r, src: 'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml' }; else err.fx = 'XML BCE illisible'; }).catch(e => { err.fx = String(e.message || e); }));
-  if (want.has('eia')) tasks.push(get('https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=WCESTUS1&f=W').then(h => { const w = eiaWeekly(h).slice(-8); if (w.length) out.eia = { w, src: 'https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=WCESTUS1&f=W' }; else err.eia = 'série EIA illisible (' + h.length + ' octets)'; }).catch(e => { err.eia = String(e.message || e); }));
-  if (want.has('api')) tasks.push(Promise.all([get('https://www.investing.com/economic-calendar/api-weekly-crude-stock-656'), get('https://www.investing.com/economic-calendar/eia-crude-oil-inventories-75')])
-    .then(([a, e]) => { const A = investingRows(a), E = investingRows(e); if (A.length || E.length) out.cal = { api: A.slice(0, 8), eia: E.slice(0, 8), src: 'investing.com' }; else err.api = 'calendrier illisible'; })
-    .catch(e => { err.api = 'calendrier Investing.com inaccessible depuis le serveur (' + String(e.message || e) + ')'; }));
+  if (want.has('eia') && process.env.EIA_API_KEY) tasks.push(eiaLevels().then(w => { out.eia = { w: w.slice(-8), src: 'https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=WCESTUS1&f=W' }; }).catch(e => { err.eia = String(e.message || e); }));
+  /* v8.71 : variations API et EIA lues par /api/v1/oil (calendrier TradingView) ; Investing.com refuse le serveur */
   if (want.has('px') && px.length) {
     const prices: Record<string, { c: number; t: string }> = {}; out.prices = prices;
     tasks.push(Promise.all(px.map(p => get(`https://stockanalysis.com/${p}/history/__data.json?x-sveltekit-invalidated=001`)

@@ -30,13 +30,13 @@ async function afSrv(){const A=S.an.assets,px=[...new Set(Object.keys(A).map(k=>
       x.lvl=w.lvl;if(prev&&!isFinite(x.eia[2]))x.eia[2]=Math.round((w.lvl-prev.lvl)*1000)/1000;});}
     if(j.cal){(j.cal.eia||[]).forEach(r=>{const x=map.get(oilWk(r.d));if(x){x.eia[0]=r.d;x.eia[2]=r.a;x.eia[3]=r.f;}});(j.cal.api||[]).forEach(r=>{const x=map.get(oilWk(r.d));if(x){x.api[0]=r.d;x.api[2]=r.a;x.api[3]=r.f;}});}
     OIL_STK.w=[...map.values()].sort((p,q)=>p.wk<q.wk?-1:1);OIL_STK.at=j.at;try{localStorage.setItem('fomo.oil',JSON.stringify(OIL_STK));}catch(e){}if(j.eia||j.cal)done.push('stocks de brut'+(no?' (+'+no+' semaine)':''));}
-  save();recalc();const ko=Object.keys(j.err||{});if(!done.length)throw new Error(ko.length?Object.values(j.err).slice(0,2).join(' ; '):'aucune donnée renvoyée');
+  save();const ko=Object.keys(j.err||{});if(!done.length)throw new Error(ko.length?Object.values(j.err).slice(0,2).join(' ; '):'aucune donnée renvoyée');
   return done.join(', ')+(ko.length?' ; non lus : '+ko.map(k=>k.replace(/^px:/,'')).join(', '):'');}
 const afClaude=()=>typeof AI==='object'&&!!AI.mcp&&!!AI.sample;
 
 /* cours de clôture d'un titre : données JSON publiques de stockanalysis.com, sans IA */
 async function afPx(k){const a=S.an.assets[k];if(!a||a.pxManual)return false;const path=a.sa||(typeof SA_PATH==='object'&&SA_PATH[k]);if(!path)return false;
-  const j=await fiReadJson(`https://stockanalysis.com/${path.replace(/^\/|\/$/g,'')}/history/__data.json?x-sveltekit-invalidated=001`),H0=j&&j.data&&j.data.data;
+  const j=await fiReadJson(`https://stockanalysis.com/${path.replace(/^\/|\/$/g,'')}/history/__data.json?x-sveltekit-invalidated=001`),H0=saHist(j);
   if(!Array.isArray(H0)||!H0.length)throw new Error('historique vide');const s=[...H0].sort((x,y)=>x.t<y.t?-1:1),last=s[s.length-1],cent=(typeof FI_CENT==='object'&&FI_CENT[fiSfx(a.t||k)])||1;
   if(!(last.c>0))throw new Error('cours absent');a.price=Math.round(last.c/cent*100)/100;a.pxDate=fdate(last.t);a.pxSrc=`stockanalysis.com, clôture du ${fdate(last.t)} (mise à jour automatique)`;
   if(Array.isArray(a.hist)){const lh=a.hist[a.hist.length-1];s.filter(x=>!lh||x.t>lh[0]).forEach((x,i,arr)=>{const p=a.hist[a.hist.length-1];if(p&&(new Date(x.t)-new Date(p[0]))<5*864e5&&i<arr.length-1)return;
@@ -57,7 +57,7 @@ function afSteps(force){const T=typeof aiTargets==='function'?aiTargets():[],tg=
     if(due||force)add('oil','Stocks de brut API / EIA',force?0:0.25*AF_H,async()=>{await oilRefresh();return 'calendriers relus';},()=>typeof AI==='object'&&!!AI.mcp);}
   const a=S.an.assets[ui.tk],fk=a&&typeof ficheKeyOf==='function'?ficheKeyOf(ui.tk):null;
   if(fk&&(force||!a.ficheAt||Date.now()-new Date(a.ficheAt)>7*24*AF_H))add('fiche_'+fk,'Fiche complète de '+(a.n||fk),force?0:24*AF_H,async()=>{const b=await ficheFetch(fk);
-    const keep={n:a.n,sec:a.sec,sub:a.sub,g:a.g,tg:a.tg,wacc:a.wacc,cat:a.cat,catTxt:a.catTxt,tamS:a.tamS,tamTxt:a.tamTxt,peers:a.peers,ovNote:a.ovNote,t:a.t};ficheApply(a,b,fk,false);Object.assign(a,keep);save();recalc();return 'comptes, estimations et cours relus';},()=>typeof AI==='object'&&!!AI.mcp);
+    const keep={n:b.nm&&(nmKo(a.n,fk)||b.nm.toLowerCase().startsWith(String(a.n).toLowerCase()+' '))?b.nm:a.n,sec:a.sec,sub:a.sub,g:a.g,tg:a.tg,wacc:a.wacc,cat:a.cat,catTxt:a.catTxt,tamS:a.tamS,tamTxt:a.tamTxt,peers:a.peers,ovNote:a.ovNote,t:a.t};ficheApply(a,b,fk,false);Object.assign(a,keep);save();recalc();return 'comptes, estimations et cours relus';},()=>typeof AI==='object'&&!!AI.mcp);
   afResearchStep(ui.tab,force,add);
   return st;}
 function afResearchStep(tab,force,add){const F={bp:()=>rsMarket('init'),lbo:()=>rsLbo('init'),an:()=>rsAn('init',ui.tk),cm:()=>rsCm('init')}[tab];if(!F)return;
@@ -68,9 +68,9 @@ async function afRun(force){if(AF.run)return;if(!force&&!afEnabled()){afBar();re
   const st=afSteps(force);if(!st.length){AF.at=new Date().toISOString();afBar();if(force)toast('Tout est déjà à jour');return;}
   AF.run=true;AF.stop=false;AF.n=st.length;AF.i=0;AF.log=[];afBar();
   for(const s of st){if(AF.stop)break;AF.i++;AF.step=s.l;afBar();let r='';try{r=await s.fn()||'fait';afSet(s.k,Date.now());}catch(e){r='échec : '+(e&&(e.message||aiErr(e))||e);}
-    AF.log.push([s.l,r]);try{renderAll();}catch(e){}}
-  AF.run=false;AF.at=new Date().toISOString();AF.step='';save();try{recalc();renderAll();}catch(e){}afBar();
-  const ko=AF.log.filter(x=>/^échec/.test(x[1])).length;toast(AF.stop?'Mise à jour interrompue':`Mise à jour automatique terminée : ${AF.log.length-ko}/${AF.log.length} sources à jour`);}
+    AF.log.push([s.l,r]);}
+  AF.run=false;AF.at=new Date().toISOString();AF.step='';save();try{renderAll();}catch(e){}afBar();   /* v8.71 : un seul rendu, à la fin */
+  const ko=AF.log.filter(x=>/^échec/.test(x[1])).length;if(force||AF.stop)toast(AF.stop?'Mise à jour interrompue':`Mise à jour automatique terminée : ${AF.log.length-ko}/${AF.log.length} sources à jour`);}
 
 /* bandeau d'état sous l'en-tête */
 function afBar(){let el=document.getElementById('afbar');if(!el){const m=document.getElementById('main')||document.querySelector('main');if(!m)return;el=document.createElement('div');el.id='afbar';el.className='afbar noprint';m.prepend(el);}
@@ -82,7 +82,7 @@ function afBar(){let el=document.getElementById('afbar');if(!el){const m=documen
     <span class="afb">${AF.run?'<button class="btn sm" data-act="afstop">Arrêter</button>':`<button class="btn sm pri" data-act="afall" >Tout mettre à jour</button>`}
     <label class="afsw" title="Mettre à jour automatiquement à chaque ouverture"><input type="checkbox" data-af="on" ${on?'checked':''}> au chargement</label></span>`;}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
-  if(a==='afall'){if(!afClaude()&&!afSrvOk()){toast("Mise à jour impossible ici : ouvrez FOMO.DESK dans l'application Claude ou sur override-desk.vercel.app");return;}afRun(true);}else if(a==='afstop'){AF.stop=true;afBar();}
+  if(a==='afall'){if(!afClaude()&&!afSrvOk()){toast("Mise à jour impossible ici : ouvrez FOMO.DESK dans l'application Claude ou sur faucondev-fomodesk.157-180-44-243.sslip.io");return;}afRun(true);}else if(a==='afstop'){AF.stop=true;afBar();}
   else if(a==='tab'&&afEnabled())setTimeout(()=>{if(AF.run)return;const st=[];afResearchStep(ui.tab,false,(k,l,ttl,fn,need)=>{if(need&&!need())return;if(afFresh(k,ttl))return;st.push({k,l,fn});});if(st.length)afRun(false);},400);});
 document.addEventListener('change',e=>{const c=e.target.closest&&e.target.closest('[data-af=on]');if(!c)return;try{localStorage.setItem(AF_ON,c.checked?'1':'0');}catch(x){}toast(c.checked?'Mise à jour automatique au chargement activée':'Mise à jour automatique coupée : utilisez « Tout mettre à jour »');afBar();});
 {const _r=renderAll;renderAll=function(){_r.apply(this,arguments);try{afBar();}catch(e){}};}

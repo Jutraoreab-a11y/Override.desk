@@ -106,7 +106,7 @@ function ld52HTML(){const L=S.bpLoad52,sec=Math.max(0,Math.round((Date.now()-L.a
     ${typeof id50Card==='function'?id50Card():''}</div>`;}
 {const _rb=renderBP;renderBP=function(){const L=S.bpLoad52;
   if(L&&ui.tab==='bp'&&typeof bpStarted==='function'&&bpStarted()&&Date.now()-L.at<LD52_MAX&&(!L.pid||L.pid===ui.prj_bp)){
-    if(typeof bp51Typing==='function'&&bp51Typing())return _rb.apply(this,arguments);const P=document.getElementById('p-bp');if(P){P.innerHTML=ld52HTML();return;}}
+    if(typeof bp51Typing==='function'&&bp51Typing())return _rb.apply(this,arguments);return _rb.apply(this,arguments);}   /* v8.71 : plus d'écran d'attente à la place du dossier */
   if(L&&Date.now()-L.at>=LD52_MAX){S.bpLoad52=null;save();}
   return _rb.apply(this,arguments);};}
 setInterval(()=>{const L=S.bpLoad52;if(!L||ui.tab!=='bp')return;const P=document.getElementById('ld52');if(!P)return;const sec=Math.round((Date.now()-L.at)/1000),b=P.querySelector('.ld51-bar i'),t=P.querySelector('.ld52-t');

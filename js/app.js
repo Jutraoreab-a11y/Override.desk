@@ -37,13 +37,13 @@ function sideHTML(){
   if(ui.tab==='bp'){const{r,ko,res,st}=bpState(),Hy=r.Y[r.H-1],k=r.mk;
     return`<div class="sideh">Synthèse du modèle</div>
     <div class="vbox ${st[0]}"><b><span class="dot ${st[0]}"></span>${st[1]}</b><span>${ko} point${ko>1?'s':''} bloquant${ko>1?'s':''}, ${res} réserve${res>1?'s':''}</span></div>
-    ${kv('CA année '+r.H,big(Hy.rev))}${kv('EBITDA année '+r.H,big(Hy.ebitda),Hy.ebitda<0)}${kv('Point mort EBITDA',r.be?'Année '+r.be.t:'Non atteint',!r.be)}${kv('Point bas de trésorerie',big(r.min.cash),r.min.cash<0)}${kv('LTV / CAC',nf(r.ratio,1)+'×',r.ratio<3)}${kv('Part de marché A'+r.H,pct(k.proj[k.proj.length-1].sv,2))}${kv('Tamis FOMO.DESK',k.passN+'/4',k.passN<4)}${(()=>{const G=bpGo(r,bpAlerts(r),DAMO[S.bp.sector]||DAMO.saas);return kv('Verdict ('+G.score+'/100)',G.verdict[1],G.verdict[0]!=='ok');})()}
+    ${kv('CA année '+r.H,big(Hy.rev))}${kv('EBITDA année '+r.H,big(Hy.ebitda),Hy.ebitda<0)}${kv('Point mort EBITDA',r.be?'Année '+r.be.t:'Non atteint',!r.be)}${kv('Point bas de trésorerie',big(r.min.cash),r.min.cash<0)}${kv('LTV / CAC',nf(r.ratio,1)+'×',r.ratio<3)}${kv('Part de marché A'+r.H,pct(k.proj[k.proj.length-1].sv,k.proj[k.proj.length-1].sv<.01?4:2))}${kv('Tamis FOMO.DESK',k.passN+'/4',k.passN<4)}${(()=>{const G=bpGo(r,bpAlerts(r),DAMO[S.bp.sector]||DAMO.saas);return kv('Verdict ('+G.score+'/100)',G.verdict[1],G.verdict[0]!=='ok');})()}
     <div class="sideh" style="margin-top:8px">Sections</div>
     <div class="secl">${BPSEC.map((t,i)=>`<button data-act="goto" data-id="bp-s${i}"><span>${String(i).padStart(2,'0')}</span>${t}</button>`).join('')}</div>`;}
   if(ui.tab==='an'){const A=S.an.assets,R=Object.keys(A).map(k=>[k,anCalc(k)]),np=R.filter(x=>x[1].positive).length;
     return`<div class="sideh">Titres couverts <span class="meta">${np} positive${np>1?'s':''} sur ${R.length}</span></div>
     <div class="wl-h"><span>Titre</span><span>Cours</span><span>Potentiel</span></div>
-    ${R.map(([k,r])=>`<button class="wl${k===ui.tk?' on':''}" data-act="tk" data-id="${k}"><span class="wl-s"><span class="dot ${r.positive?'ok':'ko'}"></span><b>${esc(A[k].t)}</b><small>${esc(A[k].n)}</small></span><span class="wl-p">${nf(+A[k].price,2)}</span><span class="wl-c ${cls(r.up)}">${isFinite(r.up)?sgn(r.up*100,0):'—'}</span></button>`).join('')}
+    ${R.map(([k,r])=>`<button class="wl${k===ui.tk?' on':''}" data-act="tk" data-id="${k}"><span class="wl-s"><span class="dot ${AN_LV[r.level]}"></span><b>${esc(A[k].t)}</b><small>${esc(A[k].n)}</small></span><span class="wl-p">${nf(+A[k].price,2)}</span><span class="wl-c ${cls(r.up)}">${isFinite(r.up)?sgn(r.up*100,0):'—'}</span></button>`).join('')}
     <p class="note" style="margin:10px 12px">Point vert : décision positive (qualité, tamis et prix réunis). Potentiel : écart entre la valeur de référence et le cours.</p>`;}
   if(ui.tab==='sc'){const L=[...S.sc.list].filter(c=>!c.lead&&scPer().inP(c)).sort((x,y)=>attr(y)-attr(x));
     return`<div class="sideh">Dossiers <span class="meta">par attractivité</span></div>
@@ -67,7 +67,7 @@ function sideHTML(){
 function statusHTML(){
   let s='';
   if(ui.tab==='bp'){const{st}=bpState();s=`<span class="sti"><span class="dot ${st[0]}"></span><b>${st[1]}</b></span>`;}
-  else if(ui.tab==='an'){const a=S.an.assets[ui.tk];if(a){const r=anCalc(ui.tk);s=`<span class="sti"><span class="dot ${r.positive?'ok':'ko'}"></span><b>${esc(a.t)} : décision ${r.positive?'positive':'négative'}</b></span>`;}}
+  else if(ui.tab==='an'){const a=S.an.assets[ui.tk];if(a){const r=anCalc(ui.tk);s=`<span class="sti"><span class="dot ${AN_LV[r.level]}"></span><b>${esc(a.t)} : décision ${AN_WD[r.level]}</b></span>`;}}
   else if(ui.tab==='sc'){const n=S.sc.list.filter(c=>!c.lead&&scPer().inP(c)&&passes(c)).length;s=`<span class="sti"><span class="dot ok"></span><b>${n} dossier${n>1?'s':''} retenu${n>1?'s':''}</b></span>`;}
   else if(ui.tab==='cm'){const{R,N}=cmCalc(),r=R[N-1];s=`<span class="sti"><span class="dot ${cmCls(r.sigChine)}"></span><b>Brent : ${esc(cmStrip(r.sigChine).split(' : ')[0])}</b></span><span class="sti"><span class="dot ${cmCls(r.sigGold)}"></span><b>Or : ${esc(cmStrip(r.sigGold).split(' : ')[0])}</b></span>`;}
   else if(ui.tab==='lbo'){const d=lboCur();if(d){const v=lboVerdict(lboModel(d));s=`<span class="sti"><span class="dot ${v[0]}"></span><b>${esc(d.name)} : ${v[1]}</b></span>`;}}
@@ -108,7 +108,7 @@ function updBar(){
   $('#recalcBtn').classList.toggle('hot',pending.size>0);
   $('#status').innerHTML=statusHTML();
 }
-function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2600);}
+function toast(m){let t=$('#toast');if(t.textContent!==m){const n=t.cloneNode(false);n.classList.remove('show');clearTimeout(t._h);t.replaceWith(n);t=n;}t.textContent=m;void t.offsetWidth;   /* élément neuf : aucun décalage de mise en page */t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2600);}
 function recalc(msg){const n=pending.size;pending.clear();lastCalc=new Date();renderAll();save();toast(msg||(n?`Recalculé : ${n} modification${n>1?'s':''} appliquée${n>1?'s':''}`:'Recalculé'));}
 
 /* ============ Événements ============ */

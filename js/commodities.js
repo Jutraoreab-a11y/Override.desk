@@ -9,7 +9,7 @@ const cmHolTxt=(d,pref)=>{const us=CM_HOL.us.has(d),uk=CM_HOL.uk.has(d),t=pref==
 const cmV=(v,dg,d,pref)=>nn(v)?nf(v,dg):cmHolTxt(d,pref);
 const cmProv=(d,k)=>typeof CM_1112==='object'&&CM_1112.prov[k]&&CM_1112.prov[k].includes(d);
 const cmLiveT=d=>{if(typeof CM_1112!=='object'||d!==CM_1112.meta.at.slice(0,10))return'';return' <span class="meta">'+new Date(CM_1112.meta.at).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+'</span>';};
-const cmM2=d=>typeof CM_1112==='object'&&CM_1112.m2.includes(d);
+const cmM2=d=>typeof M71==='object'&&M71.s&&M71.s.k71&&M71.s.k71[d]?M71.s.k71[d].t==='m2':typeof CM_1112==='object'&&CM_1112.m2.includes(d);
 /* Seuils de mise en conditionnelle (repris du classeur, modifiables) */
 const CM_TH={sp:[0,3,6,10,15],bB:[0,1,3,6],bBr:[1.5,3.5,6],bS:[-0.15,0,0.08],bG:[-8,0,4]};
 function cmTh(){const P=S.cm.p;if(!P.th)P.th=clone(CM_TH);Object.keys(CM_TH).forEach(k=>{if(!P.th[k])P.th[k]=clone(CM_TH[k]);});return Object.fromEntries(Object.entries(P.th).map(([k,a])=>[k,a.map(Number)]));}

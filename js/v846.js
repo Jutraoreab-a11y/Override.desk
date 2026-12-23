@@ -10,24 +10,31 @@ const CP46={d:null,busy:false,err:'',at:0};
 async function cp46Load(force){if(!setSess()||CP46.busy||(!force&&Date.now()-CP46.at<20e3))return;CP46.busy=true;
   try{CP46.d=await liveApi('/api/v1/copier');CP46.err='';}catch(e){CP46.err=e.message||String(e);}finally{CP46.busy=false;CP46.at=Date.now();if(ui.tab==='pf')renderPF();}}
 async function cp46Patch(b){try{await liveApi('/api/v1/copier',{method:'PATCH',body:b});}catch(e){toast('Réglage refusé : '+(e.message||e));}cp46Load(true);}
+/* v8.71 : comptes en groupe — sélection, puis un seul réglage appliqué à tous */
+const cp46Sel=()=>(CP46.sel=CP46.sel||new Set()),cp46Err=e=>/ENCRYPTION_KEY/.test(e)?'Le serveur n\'a pas la clé qui protège les identifiants de courtier (ENCRYPTION_KEY) : les comptes MT5 ne peuvent ni être lus ni être copiés. Ajoutez-la dans les variables du projet FOMO.DESK sur FAUCONDEV, puis relancez le site.':e;
+async function cp46Bulk(b,msg){const ids=[...cp46Sel()];if(!ids.length)return toast('Cochez au moins un compte');try{const r=await liveApi('/api/v1/copier',{method:'PATCH',body:{ids,...b}});toast(`${r.n||ids.length} compte(s) : ${msg}`);}catch(e){toast('Réglage refusé : '+(e.message||e));}cp46Load(true);}
+function cp46Bar(A){const S0=cp46Sel();[...S0].forEach(i=>{if(!A.some(a=>a.id===i))S0.delete(i);});const n=S0.size,d=n?'':' disabled';
+  return`<div class="row noprint cp46bar" style="gap:8px;flex-wrap:wrap;margin:0 0 10px"><b>${n?n+' compte'+(n>1?'s':'')+' sélectionné'+(n>1?'s':''):'Comptes en groupe'}</b>
+    <button class="btn sm" data-act="cp46all">${n&&n===A.length?'Tout décocher':'Tout cocher'}</button><button class="btn sm" data-act="cp46grp"${d}>Suivre le Maître</button><button class="btn sm" data-act="cp46on"${d}>Activer la copie</button><button class="btn sm" data-act="cp46off"${d}>Mettre en pause</button>
+    <span class="meta">Risque par position</span><input class="f cp46gr" value="${esc(CP46.gr||'1')}" style="width:55px" aria-label="Risque par position en % du capital"> %<button class="btn sm" data-act="cp46risk"${d}>Appliquer le risque</button></div>`;}
 const cp46Beat=d=>{if(!d)return['ko','jamais connecté'];const s=(Date.now()-new Date(d))/1000;const t=s<60?Math.round(s)+' s':s<3600?Math.round(s/60)+' min':s<86400?Math.round(s/3600)+' h':Math.round(s/86400)+' j';return[s<180?'ok':s<900?'am':'ko',t];};
-function cp46HTML(){const D=CP46.d;if(!setSess())return'';if(!D)return`<div class="card s12" id="cp46"><h2>Trade Copier & risque</h2><p class="note">${CP46.err?esc(CP46.err):'Chargement…'}</p></div>`;
+function cp46HTML(){const D=CP46.d;if(!setSess())return'';if(!D)return`<div class="card s12" id="cp46"><h2>Trade Copier & risque</h2><p class="note">${CP46.err?esc(cp46Err(CP46.err)):'Chargement…'}</p></div>`;
   const A=D.accounts||[],G=D.global||{},sel=(id,k,v,opts)=>`<select class="f cp46i" data-id="${id}" data-k="${k}" style="width:auto">${opts.map(([o,l])=>`<option value="${o}"${o===v?' selected':''}>${l}</option>`).join('')}</select>`,
     inp=(id,k,v,w,ph)=>`<input class="f cp46i" data-id="${id}" data-k="${k}" value="${esc(v??'')}" style="width:${w||70}px" ${ph?`placeholder="${ph}"`:''}>`;
   const master=A.find(a=>a.role==='master');
   const rows=A.map(a=>{const b=cp46Beat(a.last_sync_at),isS=a.role==='slave';
-    return`<tr><td><b>${esc(a.label||a.login)}</b><div class="meta">${esc(a.login)} · ${esc(a.server||'')}</div></td>
+    return`<tr><td style="min-width:170px"><label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" class="cp46s" data-id="${a.id}"${cp46Sel().has(a.id)?' checked':''} aria-label="Sélectionner ${esc(a.label||a.login)}"><span><b>${esc(a.label||a.login)}</b><div class="meta">${esc(a.login)} · ${esc(a.server||'')}</div></span></label></td>
       <td class="n">${a.equity!=null?`<b>${nf(+a.equity,2)}</b> <span class="meta">${esc(a.currency||'')}</span>`:'<span class="meta">—</span>'}</td>
       <td class="n">${a.balance!=null?nf(+a.balance,2):'<span class="meta">—</span>'}</td>
-      <td class="n ${a.equity!=null&&a.balance!=null?cls(a.equity-a.balance):''}">${a.equity!=null&&a.balance!=null?sgn(+a.equity-+a.balance,2):'<span class="meta">—</span>'}</td>
+      <td class="n ${a.equity!=null&&a.balance!=null?cls(a.equity-a.balance):''}">${a.equity!=null&&a.balance!=null?`${a.equity-a.balance>0?'+':''}${nf(a.equity-a.balance,2)} <span class="meta">${esc(a.currency||'')}</span>`:'<span class="meta">—</span>'}</td>
       <td>${sel(a.id,'role',a.role,[['master','Maître'],['slave','Esclave'],['monitor','Suivi seul']])}</td>
-      <td>${isS?`<button class="btn sm cp46t ${a.copy_active?'pri':''}" data-id="${a.id}" data-on="${a.copy_active?1:0}">${a.copy_active?'Actif':'En pause'}</button>`:'—'}</td>
-      <td>${isS?sel(a.id,'lot_mode',a.lot_mode,[['risk_percent','% du capital'],['equity_ratio','Ratio de capital'],['fixed','Lot fixe']])+' '+(a.lot_mode==='fixed'?inp(a.id,'fixed_lot',a.fixed_lot,60):a.lot_mode==='equity_ratio'?inp(a.id,'equity_ratio',a.equity_ratio,60)+' ×':inp(a.id,'risk_percent',a.risk_percent,55)+' %'):'—'}</td>
-      <td>${isS?`<label class="row" style="gap:4px"><input type="checkbox" class="cp46c" data-id="${a.id}" data-k="copy_sl_tp"${a.copy_sl_tp?' checked':''}> SL/TP</label>`:'—'}</td>
-      <td>${isS?inp(a.id,'symbol_map',a.symbol_map,150,'XAUUSD=GOLD;USOIL=WTI')+' '+inp(a.id,'symbol_suffix',a.symbol_suffix,55,'.pro'):'—'}</td>
-      <td>${isS?inp(a.id,'max_slippage_points',a.max_slippage_points,60)+' pts':'—'}</td>
+      <td>${isS?`<button class="btn sm cp46t ${a.copy_active?'pri':''}" data-id="${a.id}" data-on="${a.copy_active?1:0}">${a.copy_active?'Actif':'En pause'}</button>`:'<span class="meta">sans objet</span>'}</td>
+      <td>${isS?sel(a.id,'lot_mode',a.lot_mode,[['risk_percent','% du capital'],['equity_ratio','Ratio de capital'],['fixed','Lot fixe']])+' '+(a.lot_mode==='fixed'?inp(a.id,'fixed_lot',a.fixed_lot,60):a.lot_mode==='equity_ratio'?inp(a.id,'equity_ratio',a.equity_ratio,60)+' ×':inp(a.id,'risk_percent',a.risk_percent,55)+' %'):'<span class="meta">sans objet</span>'}</td>
+      <td>${isS?`<label class="row" style="gap:4px"><input type="checkbox" class="cp46c" data-id="${a.id}" data-k="copy_sl_tp"${a.copy_sl_tp?' checked':''}> SL/TP</label>`:'<span class="meta">sans objet</span>'}</td>
+      <td>${isS?inp(a.id,'symbol_map',a.symbol_map,150,'XAUUSD=GOLD;USOIL=WTI')+' '+inp(a.id,'symbol_suffix',a.symbol_suffix,55,'.pro'):'<span class="meta">sans objet</span>'}</td>
+      <td>${isS?inp(a.id,'max_slippage_points',a.max_slippage_points,60)+' pts':'<span class="meta">sans objet</span>'}</td>
       <td>${inp(a.id,'daily_max_loss_percent',a.daily_max_loss_percent||'',50,G.daily_max_loss_percent?String(G.daily_max_loss_percent):'0')} %</td>
-      <td class="n ${a.day&&a.day.pnl!=null?cls(a.day.pnl):''}">${a.day&&a.day.pnl!=null?nf(a.day.pnl,2)+' '+esc(a.currency||'')+(a.day.pct!=null?`<div class="meta">${sgn(a.day.pct,2)}</div>`:''):'—'}</td>
+      <td class="n ${a.day&&a.day.pnl!=null?cls(a.day.pnl):''}">${a.day&&a.day.pnl!=null?nf(a.day.pnl,2)+' '+esc(a.currency||'')+(a.day.pct!=null?`<div class="meta">${sgn(a.day.pct,2)}</div>`:''):'<span class="meta">sans objet</span>'}</td>
       <td><span class="tag ${b[0]}" title="Dernière synchronisation">${b[1]}</span>${a.paused_risk?`<div><span class="tag ko">PAUSED_RISK_LIMIT</span> <button class="btn sm" data-act="cp46re" data-id="${a.id}">Réactiver</button></div>`:''}</td></tr>`;}).join('');
   const X=D.exposure||{rows:[]},xr=X.rows.map(r=>`<tr><td><b>${esc(r.sym)}</b><div class="meta">${r.n} position${r.n>1?'s':''} · ${r.accounts} compte${r.accounts>1?'s':''}</div></td><td class="n">${nf(r.long,2)}</td><td class="n">${nf(r.short,2)}</td><td class="n ${r.net>0?'cf-up':r.net<0?'cf-dn':''}">${r.net>0?'+':''}${nf(r.net,2)}</td>
     <td class="n ${cls(r.pnl)}">${nf(r.pnl,2)}</td><td class="n">${r.risk?nf(r.risk,2):'—'}${r.risk_pct!=null&&r.risk?`<div class="meta">${nf(r.risk_pct,2)} % des fonds propres</div>`:''}${r.risk_unknown?`<div class="meta">${r.risk_unknown} sans stop ou sans mouvement</div>`:''}</td></tr>`).join('');
@@ -40,6 +47,7 @@ function cp46HTML(){const D=CP46.d;if(!setSess())return'';if(!D)return`<div clas
       <span class="row noprint" style="gap:6px"><span class="meta">Perte max du jour (tous comptes)</span><input class="f cp46g" value="${esc(G.daily_max_loss_percent||'')}" placeholder="0" style="width:55px"> %
       <button class="btn sm ${G.paused?'pri':''}" data-act="cp46pause" data-on="${G.paused?1:0}" style="${G.paused?'':'border-color:var(--down);color:var(--down)'}">${G.paused?'▶ Reprendre la copie':'⏸ Tout mettre en pause'}</button></span></h2>
     ${G.paused?'<div class="msg" style="border-color:var(--down)"><b style="color:var(--down)">Copie en pause globale</b> : aucun nouvel ordre n\'est répliqué ; les modifications et fermetures des positions déjà copiées continuent d\'être suivies.</div>':''}
+    ${A.length>1?cp46Bar(A):''}
     ${A.length?`<div class="tw"><table class="tbl"><thead><tr><th>Compte</th><th class="n" title="Fonds propres = balance + P&L latent">Capital</th><th class="n">Balance</th><th class="n" title="Positions ouvertes">P&L latent</th><th>Rôle</th><th>Copie</th><th>Taille de lot</th><th>SL/TP</th><th>Symboles (correspondance, suffixe)</th><th>Glissement max</th><th>Perte max jour</th><th class="n">P&L du jour</th><th>Connexion</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="note">Ajoutez vos comptes dans « Mes comptes MT5 » ci-dessus (le mot de passe investisseur n\'est pas nécessaire pour le copieur), puis désignez un Maître et des Esclaves.</p>'}
     <div class="row noprint" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn sm pri" data-act="cp46ea" data-k="master">⬇ EA Maître (OverrideCopier_Master.mq5)</button><button class="btn sm pri" data-act="cp46ea" data-k="slave">⬇ EA Esclave (OverrideCopier_Slave.mq5)</button><button class="btn sm" data-act="cp46help">${CP46.help?'Masquer le guide':'Guide d\'installation'}</button></div>
     ${CP46.help?`<div class="msg" style="margin-top:10px"><b style="color:var(--hi)">Installation (une fois, sur la machine Windows des terminaux)</b><ol class="note" style="margin:6px 0 0 18px;padding:0;line-height:1.6">
@@ -236,14 +244,20 @@ function cp46Dl(k){const t=k==='master'?cp46Master():cp46Slave(),n=k==='master'?
   toast(n+' téléchargé'+((typeof setKeyGet==='function'&&setKeyGet())?' avec votre clé FOMO.DESK':' : renseignez FOMO_KEY (Paramètres › Connecteur Claude)'));}
 
 /* ---------- actions ---------- */
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act],.cp46t');if(!b)return;
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-act],.cp46t');if(!b)return;
   if(b.classList.contains('cp46t')){cp46Patch({id:b.dataset.id,copy_active:b.dataset.on!=='1'});return;}const a=b.dataset.act;
-  if(a==='cp46pause'){const on=b.dataset.on==='1';if(!on&&!confirm('Mettre en pause la copie de TOUS les comptes ? Les nouveaux ordres du Maître ne seront plus répliqués (les fermetures continuent d\'être suivies).'))return;cp46Patch({global:{paused:!on}});}
-  else if(a==='cp46re'){if(confirm('Réactiver la copie de ce compte malgré la limite de perte du jour ?'))cp46Patch({id:b.dataset.id,reactivate:true});}
+  if(a==='cp46pause'){const on=b.dataset.on==='1';if(!on&&!await dlgOk('Mettre en pause la copie de TOUS les comptes ? Les nouveaux ordres du Maître ne seront plus répliqués (les fermetures continuent d\'être suivies).'))return;cp46Patch({global:{paused:!on}});}
+  else if(a==='cp46re'){if(await dlgOk('Réactiver la copie de ce compte malgré la limite de perte du jour ?'))cp46Patch({id:b.dataset.id,reactivate:true});}
   else if(a==='cp46ea')cp46Dl(b.dataset.k);
   else if(a==='cp46help'){CP46.help=!CP46.help;renderPF();}
-  else if(a==='cp46ref')cp46Load(true);});
+  else if(a==='cp46ref')cp46Load(true);
+  else if(a==='cp46all'){const A=(CP46.d&&CP46.d.accounts)||[],S0=cp46Sel(),f=S0.size===A.length;S0.clear();if(!f)A.forEach(x=>S0.add(x.id));renderPF();}
+  else if(a==='cp46grp'){const A=(CP46.d&&CP46.d.accounts)||[],M=A.find(x=>x.role==='master');if(!M)return toast('Choisissez d\'abord le compte Maître dans la colonne Rôle');cp46Sel().delete(M.id);if(cp46Sel().size&&await dlgOk(`Faire suivre le Maître (${M.label||M.login}) par ${cp46Sel().size} compte(s) ? Ses prochaines positions seront ouvertes sur ces comptes, avec la taille de lot réglée pour chacun.`))cp46Bulk({role:'slave',copy_active:true},'suivent le Maître');else renderPF();}
+  else if(a==='cp46on'){if(await dlgOk('Activer la copie sur les comptes cochés ? Les prochaines positions du Maître y seront ouvertes.'))cp46Bulk({copy_active:true},'copie active');}
+  else if(a==='cp46off')cp46Bulk({copy_active:false},'copie en pause');
+  else if(a==='cp46risk'){const v=+String((document.querySelector('.cp46gr')||{}).value||'').replace(',','.');if(!(v>0&&v<=10))return toast('Risque entre 0,01 et 10 %');CP46.gr=String(v).replace('.',',');cp46Bulk({lot_mode:'risk_percent',risk_percent:v},`risque de ${CP46.gr} % par position`);}});
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.classList)return;
+  if(t.classList.contains('cp46s')){t.checked?cp46Sel().add(t.dataset.id):cp46Sel().delete(t.dataset.id);renderPF();return;}
   if(t.classList.contains('cp46i')){const k=t.dataset.k,v=['role','lot_mode','symbol_map','symbol_suffix'].includes(k)?t.value:(t.value===''?0:+String(t.value).replace(',','.'));cp46Patch({id:t.dataset.id,[k]:v});}
   else if(t.classList.contains('cp46c'))cp46Patch({id:t.dataset.id,[t.dataset.k]:t.checked});
   else if(t.classList.contains('cp46g'))cp46Patch({global:{daily_max_loss_percent:+String(t.value||0).replace(',','.')}});});

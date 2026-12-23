@@ -4,7 +4,7 @@
 //| l'écrit dans le dossier commun de MetaTrader, lu par les Esclaves.|
 //+------------------------------------------------------------------+
 #property version "8.46"
-input string API_URL  = "https://override-desk.vercel.app";   // FOMO.DESK
+input string API_URL  = "https://faucondev-fomodesk.157-180-44-243.sslip.io";   // FOMO.DESK
 input string FOMO_KEY = "COLLEZ_ICI_VOTRE_CLE_fdk_";   // clé FOMO.DESK (Paramètres > Connecteur Claude)
 input string CHANNEL  = "fomo_copier";   // nom du canal partagé (dossier commun MetaTrader)
 input int    SYNC_SECONDS = 60;          // envoi du compte à FOMO.DESK

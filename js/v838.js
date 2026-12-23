@@ -62,7 +62,7 @@ function anXHTML(){prjInit();const P=S.prj.an,o=anOpenVer(),nT=P.reduce((n,p)=>n
 function anKeep(){const o=anOpenVer();if(o&&prjDirty('an'))o.v.data=prjSnap('an');}
 function anOpen(pid,vid){anKeep();const p=S.prj.an.find(x=>x.id===pid);if(!p)return;const v=p.versions.find(x=>x.id===vid);if(!v)return;
   ui.prj_an=pid;ui.anDos=pid;p.cur=vid;prjApply('an',v.data);ui.anOpen=true;ui.tab='an';save();renderAll();const m=document.getElementById('main');if(m)m.scrollTop=0;}
-function anNewDos(){const n=prompt('Nom du dossier (ex. Sociétés cotées · stratégie long)','');if(n===null)return null;const t=n.trim().slice(0,80);if(!t){toast('Donnez un nom au dossier');return null;}
+async function anNewDos(){const n=await dlgAsk('Nom du dossier (ex. Sociétés cotées · stratégie long)','');if(n===null)return null;const t=n.trim().slice(0,80);if(!t){toast('Donnez un nom au dossier');return null;}
   prjInit();const p={id:uid('p'),name:t,folder:'',created:today(),versions:[],cur:null};S.prj.an.unshift(p);ui.anDos=p.id;save();renderAll();toast('Dossier créé : ajoutez-y des titres');return p;}
 function anAddVer(p,tk,label){const v={id:uid('v'),label:label||('V'+((p.versions||[]).filter(x=>x.data&&x.data.tk===tk).length+1)),date:new Date().toISOString(),note:'',data:{tk,asset:clone(S.an.assets[tk]),crit:clone(S.an.crit)}};
   v.dd=v.date.slice(0,10);p.versions.push(v);return v;}
@@ -80,16 +80,16 @@ function anPrint(pid,tk){if(pid&&tk){const p=S.prj.an.find(x=>x.id===pid),L=p?p.
   document.title=`FOMO.DESK - Analyse ${a.t||ui.tk}${o?' '+o.v.label:''} - ${new Date().toLocaleDateString('fr-FR')}`;
   const restore=()=>{document.title=t0;window.removeEventListener('afterprint',restore);};window.addEventListener('afterprint',restore);
   setTimeout(()=>{const b=document.getElementById('pdfBtn');if(b)b.click();else window.print();},250);}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,pid=b.dataset.p;
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,pid=b.dataset.p;
   if(a==='adtog'){ui.anDos=ui.anDos===pid?null:pid;if(ui.anDos===null||(anOpenVer()&&anOpenVer().p.id!==ui.anDos)){anKeep();ui.anOpen=false;}save();renderAll();}
   else if(a==='adnew')anNewDos();
-  else if(a==='adren'){const p=S.prj.an.find(x=>x.id===pid);if(!p)return;const n=prompt('Nouveau nom du dossier',anDosName(p));if(n===null)return;const t=n.trim().slice(0,80);if(!t)return;p.name=t;p.folder='';save();renderAll();toast('Dossier renommé : '+t);}
-  else if(a==='addel'){const p=S.prj.an.find(x=>x.id===pid);if(!p)return;if(!confirm(`Supprimer le dossier « ${anDosName(p)} », ses ${anStocks(p).length} titre(s) et toutes leurs versions ? Cette action est définitive.`))return;
+  else if(a==='adren'){const p=S.prj.an.find(x=>x.id===pid);if(!p)return;const n=await dlgAsk('Nouveau nom du dossier',anDosName(p));if(n===null)return;const t=n.trim().slice(0,80);if(!t)return;p.name=t;p.folder='';save();renderAll();toast('Dossier renommé : '+t);}
+  else if(a==='addel'){const p=S.prj.an.find(x=>x.id===pid);if(!p)return;if(!await dlgOk(`Supprimer le dossier « ${anDosName(p)} », ses ${anStocks(p).length} titre(s) et toutes leurs versions ? Cette action est définitive.`))return;
     S.prj.an=S.prj.an.filter(x=>x.id!==pid);if(ui.prj_an===pid){ui.anOpen=false;ui.prj_an=S.prj.an[0]&&S.prj.an[0].id;}if(ui.anDos===pid)ui.anDos=null;save();renderAll();toast('Dossier supprimé');}
   else if(a==='adopen')anOpen(pid,b.dataset.v);
   else if(a==='advnew')anVerNew(pid,b.dataset.tk);
   else if(a==='adrm'){const p=S.prj.an.find(x=>x.id===pid);if(!p)return;const tk=b.dataset.tk,n=p.versions.filter(v=>v.data&&v.data.tk===tk).length;
-    if(!confirm(`Retirer ${(S.an.assets[tk]||{}).t||tk} du dossier « ${anDosName(p)} » (${n} version${n>1?'s':''}) ?`))return;
+    if(!await dlgOk(`Retirer ${(S.an.assets[tk]||{}).t||tk} du dossier « ${anDosName(p)} » (${n} version${n>1?'s':''}) ?`))return;
     p.versions=p.versions.filter(v=>!(v.data&&v.data.tk===tk));const o=anOpenVer();if(!o||o.p.id===pid&&ui.tk===tk){ui.anOpen=false;}if(!p.versions.find(v=>v.id===p.cur))p.cur=p.versions.length?p.versions[p.versions.length-1].id:null;save();renderAll();}
   else if(a==='adadd')anAddTk(pid);
   else if(a==='adprint')anPrint(pid,b.dataset.tk);

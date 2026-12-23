@@ -6,6 +6,20 @@ function anBase(a){
   const capR=(+a.price)/(+a.fx||1)*(+a.shares),evR=capR+(+a.nd[L]),eurK=a.rcur==='USD'?1/FX_EURUSD:1;
   return{n,L,em,ndE,revG,epsG,capR,evR,capEUR:capR*eurK,evE:a.ebitda[L]>0?evR/a.ebitda[L]:NaN,per:a.eps[L]>0?a.price/(a.eps[L]*a.fx):NaN,perF:a.epsE>0?a.price/(a.epsE*a.fx):NaN,fcfY:a.fcf[L]/capR*100};
 }
+/* v8.71 : tendance = 12 derniers mois contre le dernier exercice, puis consensus. Les années extrapolées ne comptent pas ; le BPA du consensus (ajusté) est comparé au BPA ajusté N-1, pas au BPA comptable. */
+const nmKo=(n,tk)=>!String(n||'').trim()||String(n).toUpperCase().replace(/[^A-Z0-9]/g,'')===String(tk).toUpperCase().replace(/[^A-Z0-9]/g,'');
+const anFr=d=>{const x=new Date(d);return isNaN(x)?String(d||''):x.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});};
+const AN_LV={pos:'ok',watch:'am',neg:'ko'},AN_WD={pos:'positive',watch:'à surveiller',neg:'négative'};
+function anTrend(a,L){const ok=v=>v!==null&&v!==undefined&&v!==''&&isFinite(v),T=a.ttm||{},E=a.est||{},cons=i=>E.src&&E.src[i]&&!/ex/.test(E.src[i]),R=[],add=(l,n,o,t)=>{if(ok(n)&&ok(o))R.push([l,+n>+o,t(+n,+o)]);},g=(n,o)=>o>0?` (${sgn((n/o-1)*100)})`:'',M=v=>nf(v,0)+' M';
+  add('chiffre d\'affaires sur 12 mois',T.rev,a.rev[L],(n,o)=>`${M(n)} contre ${M(o)}${g(n,o)}`);
+  add('résultat opérationnel sur 12 mois',T.ebit,(a.ebit||[])[L],(n,o)=>`${M(n)} contre ${M(o)}`);
+  add('free cash flow sur 12 mois',T.fcf,a.fcf[L],(n,o)=>`${M(n)} contre ${M(o)}`);
+  add('BPA comptable sur 12 mois',T.eps,a.eps[L],(n,o)=>`${nf(n,2)} contre ${nf(o,2)}`);
+  if(cons(0)){add('chiffre d\'affaires attendu '+E.y[0],E.rev[0],a.rev[L],(n,o)=>`${M(n)} contre ${M(o)}${g(n,o)}`);
+    add((ok(a.eps0)?'BPA ajusté':'BPA')+' attendu '+E.y[0],E.eps[0],ok(a.eps0)?a.eps0:a.eps[L],(n,o)=>`${nf(n,2)} contre ${nf(o,2)}`);}
+  if(!R.length)add('chiffre d\'affaires N-1',a.rev[L],a.rev[L-1],(n,o)=>`${M(n)} contre ${M(o)}${g(n,o)}`);
+  const k=R.filter(r=>r[1]).length;return{R,n:R.length,ok:k,good:R.length>=3&&k/R.length>=2/3,up:R.filter(r=>r[1]).map(r=>r[0]),
+    warn:ok(T.ni)&&T.ni<0?`Attention : résultat net comptable négatif sur 12 mois (${M(T.ni)}).`:''};}
 function anCalc(id){
   const A=S.an.assets,a=A[id],c=S.an.crit,B=anBase(a),L=B.L;
   /* v7.2 : comparables par sous-secteur (et non par grand secteur), complétés des pairs saisis ; à défaut de deux pairs,
@@ -24,7 +38,8 @@ function anCalc(id){
   const VM=anVal(a,{base,iv,medEvE,medPE,L});
   const meth=VM.m.map(m=>[m.l,m.v,1]);
   const ref=VM.avg;
-  const buy=ref*(1-c.mos/100),sl=buy*(1-c.sl/100),tp=ref*(1+c.tp/100),up=ref/a.price-1;
+  /* v8.71 : le stop part de l'entrée réelle (le cours s'il est déjà sous le prix d'achat), jamais au-dessus du cours */
+  const buy=ref*(1-c.mos/100),sl=(+a.price>0?Math.min(+a.price,buy):buy)*(1-c.sl/100),tp=ref*(1+c.tp/100),up=ref/a.price-1;
   /* Scoring vs seuils personnels */
   const pos5=a.fcf.filter(v=>v>0).length;
   const rows=[
@@ -56,14 +71,20 @@ function anCalc(id){
     ['Valorisation',isFinite(ref),isFinite(ref)?`Prix cible ${nf(ref,2)} ${a.cur}`:'Aucune méthode applicable (FCF ou résultats négatifs)'],
     ['Prix',isFinite(ref)&&a.price<=buy,isFinite(ref)?`Cours ${nf(+a.price,2)} pour un prix d'achat cible de ${nf(buy,2)}`:'Prix d\'achat cible non calculable']
   ];
-  const positive=checks.every(x=>x[1]);
+  const TR=anTrend(a,L),positive=checks.every(x=>x[1]);
+  checks.push(['Tendance',TR.good,TR.n?`${TR.ok}/${TR.n} signaux en hausse${TR.up.length?' : '+TR.up.join(', '):''}`:'Aucune donnée récente publiée',1]);
   let concl;
   if(positive)concl=`Prendre position : qualité validée, tamis franchi et cours sous le prix d'achat cible. Stop-loss à ${nf(sl,2)}, objectif à ${nf(tp,2)} ${a.cur}.`;
   else if(!checks[0][1])concl=`S'abstenir : le titre ne respecte pas vos critères de qualité (${score}/100).`;
   else if(!checks[1][1])concl=`S'abstenir : le titre ne franchit pas le tamis (${filt.filter(f=>!(f[1]>=c.fmin)).map(f=>f[0].toLowerCase()+(isFinite(f[1])?'':' non évaluée, aucun comparable')).join(', ')}).`;
   else if(!checks[2][1])concl=`S'abstenir : valorisation intrinsèque non calculable avec les données publiées.`;
   else concl=`S'abstenir au cours actuel : qualité validée mais prix au-dessus de la cible. Placer un ordre limite à ${nf(buy,2)} ${a.cur} (${sgn((buy/a.price-1)*100)}).`;
-  return{a,B,peers,peerSrc,medEvE,medPE,medEm,base,iv,impEv,impPe,meth,VM,ref,buy,sl,tp,up,tvw:pvtv/ev,rows,score,filt,fPass,checks,positive,concl};
+  /* v8.71 : trois niveaux. La tendance n'annule jamais une faiblesse : elle distingue un redressement en cours d'une dégradation. */
+  const q=checks[0][1],level=positive?'pos':(q&&checks[1][1])||TR.good?'watch':'neg',
+    label=positive?'POSITIVE : PRENDRE POSITION':level==='neg'?'NÉGATIVE : S\'ABSTENIR':!q?'À SURVEILLER : REDRESSEMENT EN COURS':checks[2][1]&&!checks[3][1]?'À SURVEILLER : ATTENDRE LE PRIX':'À SURVEILLER';
+  if(level==='watch'&&!(q&&checks[1][1])){const bad=rows.filter(r=>!r[8]&&!r[4]).map(r=>r[0].replace(/ N-1/,'').replace(/^(?!ROE|ROIC|CA|EBITDA)./,x=>x.toLowerCase()));
+    concl=`Pas d'achat aujourd'hui, mais à surveiller : ${TR.up.join(', ')||'tendance favorable'}. Ce qui bloque encore (qualité ${score}/100) : ${bad.slice(0,4).join(', ')||'tamis non franchi'}.${TR.warn?' '+TR.warn:''} À revoir ${a.ed?'à la prochaine publication ('+anFr(a.ed)+')':'à la prochaine publication'}.`;}
+  return{level,label,TR,a,B,peers,peerSrc,medEvE,medPE,medEm,base,iv,impEv,impPe,meth,VM,ref,buy,sl,tp,up,tvw:pvtv/ev,rows,score,filt,fPass,checks,positive,concl};
 }
 function renderAN(){
   const A=S.an.assets;if(!Object.keys(A||{}).length){const P0=document.getElementById('p-an');if(P0)P0.innerHTML=typeof anEmptyHTML==='function'?anEmptyHTML():'<div class="card"><h2>Mes analyses</h2><p class="meta">Aucune analyse.</p></div>';return;}   /* v8.37 : aucune analyse */
@@ -76,7 +97,7 @@ function renderAN(){
     ${prjBar('an')}
     ${ui.qmsg?`<div class="card s12 msg">${ui.qmsg}</div>`:''}
     <div class="card s12"><div class="symhead">
-      <div class="sh-id"><div class="sh-t">${esc(a.t)}</div><div class="sh-n">${esc(a.n)}</div><div class="sh-m">${esc(a.sec)}, exercice clos en ${esc(a.fy)}, comptes en ${esc(rc)}</div></div>
+      <div class="sh-id"><div class="sh-t">${esc(nmKo(a.n,a.t)?a.t:a.n)}</div><div class="sh-n">${esc(a.t)}${/^[A-Z.]+$/.test(a.t)&&cur==='USD'?' · cotée aux États-Unis':''}</div><div class="sh-m">${esc(a.sec)}${a.fy?', exercice clos en '+esc(a.fy):''}, comptes en ${esc(rc)}</div></div>
       <div><div class="sh-px">${fld(P('price'),'n',{al:'Cours',d:2})}<em class="u">${esc(cur)}</em></div><div class="sh-m">cours au ${esc(a.pxDate)}${a.pxSrc&&/Recoupé|Non recoupé/.test(a.pxSrc)?`<span class="${/^Recoupé/.test(a.pxSrc)?'up':'amber'}" title="${esc(a.pxSrc)}"> · ${/^Recoupé/.test(a.pxSrc)?'recoupé':'source unique'}</span>`:''}${a.fundSrc?`<span class="meta" title="${esc(a.fundSrc)}"> · comptes ${/^Recoupé/.test(a.fundSrc)?'recoupés':'non recoupés'}</span>`:''}</div></div>
       <div class="sh-kv">
         <div><span>Prix cible</span><b>${nf(R.ref,2)}</b></div>
@@ -85,13 +106,14 @@ function renderAN(){
         <div><span>Score qualité</span><b>${R.score}/100</b></div>
       </div>
       <button class="btn sm noprint anm-b" data-act="anmopen" title="Mapping : secteurs cotés, puis sociétés du secteur, puis analyse financière"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 1.5v13M1.5 8h13" stroke="currentColor" stroke-width="1.1"/><circle cx="11.2" cy="4.8" r="1.3" fill="currentColor"/><circle cx="4.6" cy="10.8" r="1.1" fill="currentColor"/></svg>Mapping</button>
-      <div class="badge ${R.positive?'ok':'ko'}">${R.positive?'POSITIVE : PRENDRE POSITION':'NÉGATIVE : S\'ABSTENIR'}</div>
+      <div class="badge ${AN_LV[R.level]}">${R.label}</div>
     </div>
     ${true?`<div class="fields" style="margin-top:12px;max-width:760px">${F('Nom',P('n'),'t')}${F('Groupe de comparables',P('sec'),'t')}${F('Date du cours',P('pxDate'),'t')}${F('Devise de cotation',P('cur'),'t')}${F('Change comptes → cotation',P('fx'))}</div>`:''}</div>
 
     <div class="card s12"><h2>1. Décision d'investissement</h2>
       <div class="dec">${R.checks.map((x,i)=>`<div class="dc ${x[1]?'ok':'ko'}"><span class="dot ${x[1]?'ok':'ko'}"></span><div><b>${i+1}. ${x[0]}</b><span>${x[2]}</span></div></div>`).join('')}</div>
-      <div class="verdict ${R.positive?'ok':'ko'}" style="margin-top:12px"><div class="vh" style="margin:0">${R.concl}</div></div></div>
+      <div class="verdict ${AN_LV[R.level]}" style="margin-top:12px"><div class="vh" style="margin:0">${R.concl}</div></div>
+      ${R.TR.n?`<div class="tw" style="margin-top:12px"><table class="tbl"><thead><tr><th>Tendance récente</th><th>Mesure (${esc(rc)})</th><th class="n">Sens</th></tr></thead><tbody>${R.TR.R.map(r=>`<tr><td>${esc(r[0][0].toUpperCase()+r[0].slice(1))}</td><td>${r[2]}</td><td class="n ${r[1]?'up':'down'}">${r[1]?'▲ hausse':'▼ baisse'}</td></tr>`).join('')}</tbody></table></div>`:''}</div>
 
     <div class="card s12"><h2><span>2. Tamis : les 4 filtres amont</span><span class="tag ${R.fPass===4?'ok':'ko'}">${R.fPass}/4 franchis</span></h2>
       <div class="tamis four">${R.filt.map((f,i)=>`<div class="tm ${f[1]>=c.fmin?'ok':'ko'}"><div class="tm-h"><b>${f[0]}</b><span class="num">${f[3]==='auto'?nf(f[1],1):fld(f[3],'n',{al:f[0]})}<span class="meta"> /10${f[3]==='auto'?', auto':''}</span></span></div><div class="meter${f[1]<c.fmin?' lo':''}"><b style="width:${clamp(f[1],0,10)*10}%"></b></div><p class="tm-q">${FQ[i][1]}</p>${f[3]==='auto'?`<p class="v txt">${esc(f[2])}</p>`:fld(i===1?P('catTxt'):P('tamTxt'),'a',{rows:2,al:f[0]})}</div>`).join('')}</div></div>

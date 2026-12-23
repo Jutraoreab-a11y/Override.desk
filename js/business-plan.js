@@ -378,7 +378,7 @@ function renderBP(){
       <div class="fields" style="margin-top:8px;max-width:320px">${F('Position du projet : prix','bp.px')}${F('Différenciation','bp.py')}</div></div>
     <div class="card s5"><h2>Part de marché visée</h2>
       <div class="tw"><table class="tbl"><thead><tr><th>Année</th><th class="n">CA visé</th><th class="n">PdM valeur</th><th class="n">Clients</th><th class="n">PdM volume</th></tr></thead><tbody>
-      ${k.proj.map((p,i)=>`<tr><td>A${i+1} <span class="meta">${p.yr}</span></td><td class="n">${big(Yr[i].rev)}</td><td class="n"><b>${pct(p.sv,2)}</b></td><td class="n">${nf(Yr[i].clients,0)}</td><td class="n"><b>${pct(p.sq,2)}</b></td></tr>`).join('')}
+      ${k.proj.map((p,i)=>`<tr><td>A${i+1} <span class="meta">${p.yr}</span></td><td class="n">${big(Yr[i].rev)}</td><td class="n"><b>${pct(p.sv,p.sv<.01?4:2)}</b></td><td class="n">${nf(Yr[i].clients,0)}</td><td class="n"><b>${pct(p.sq,2)}</b></td></tr>`).join('')}
       </tbody></table></div>
       <p class="note">Marché projeté depuis ${k.last.y} : ${big(k.proj[k.proj.length-1].v)} et ${nf(k.proj[k.proj.length-1].q,0)} ${esc(m.unitQ)} en A${H}, au CAGR retenu (${pct(r.cagr)}) en valeur et au CAGR historique (${pct(k.cagrQ)}) en volume. Court terme : A1-A2 ; moyen terme : A${H}.</p></div>
     <div class="card s7"><h2><span>Passage au tamis FOMO.DESK <span class="meta">4 filtres amont</span></span><span class="tag ${k.passN===4?'ok':k.passN>=3?'am':'ko'}">${k.passN}/4 filtres franchis</span></h2>

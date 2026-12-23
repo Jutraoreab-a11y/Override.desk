@@ -18,7 +18,8 @@ S.sc.list.forEach(c=>{if(c.dt===undefined){const d=DEF.sc.list.find(x=>x.id===c.
 ['plan','mc'].forEach(k=>{if(!S.pc[k])S.pc[k]=clone(DEF.pc[k]);});
 if(typeof reelPurge==='function'&&reelPurge())try{localStorage.setItem(STORE,JSON.stringify({S,ui}))}catch(e){}
 if(!ui.geo)ui.geo='W';
-function save(){try{localStorage.setItem(STORE,JSON.stringify({S,ui}))}catch(e){}}
+let SAVE_KO=false;/* v8.71 : un enregistrement refusé (stockage plein) est signalé, plus jamais silencieux */
+function save(){try{localStorage.setItem(STORE,JSON.stringify({S,ui}));SAVE_KO=false;}catch(e){if(!SAVE_KO){SAVE_KO=true;try{toast('Enregistrement impossible dans ce navigateur : '+(/quota/i.test(e.name+e.message)?'stockage plein':e.message));}catch(x){}}}}
 
 /* ============ Utilitaires ============ */
 const $=s=>document.querySelector(s);

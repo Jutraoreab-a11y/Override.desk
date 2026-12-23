@@ -193,7 +193,7 @@ function ld51HTML(){const L=S.bpLoad51,sec=Math.max(0,Math.round((Date.now()-L.a
 {const _rb=renderBP;renderBP=function(){
   if(ui.tab==='bp'&&bp51Typing()){BP51.pending=true;return;}BP51.pending=false;
   const L=S.bpLoad51;if(L&&typeof bpStarted==='function'&&bpStarted()&&S.bp&&!(S.bp.mktAI&&S.bp.mktAI.at>new Date(L.at).toISOString())&&Date.now()-L.at<20*60e3){
-    const P=document.getElementById('p-bp');if(P){P.innerHTML=ld51HTML();return;}}
+    return _rb.apply(this,arguments);}   /* v8.71 : le dossier reste affiché, une barre discrète suit la recherche (js/v871.js) */
   if(L){S.bpLoad51=null;save();}
   return _rb.apply(this,arguments);};}
 document.addEventListener('focusout',()=>{setTimeout(()=>{if(BP51.pending&&!bp51Typing()&&ui.tab==='bp')renderBP();},200);},true);

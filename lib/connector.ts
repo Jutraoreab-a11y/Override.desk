@@ -58,11 +58,33 @@ export async function wakeClaude(): Promise<{ woken: boolean; reason?: string; s
     return { woken: true, status: r.status };
   } catch (e) { lastWake = 0; return { woken: false, reason: 'réveil impossible : ' + (e instanceof Error ? e.message : String(e)) }; }
 }
+/* v8.71 : la ligne du bureau garde aussi une sauvegarde complète des dossiers (clé « _b », JSON compressé en base64), avec un historique :
+   la version précédente est conservée quand elle date d'un autre jour, vient d'un autre appareil, ou contenait plus de dossiers. */
+export type Backup = { at: string; dev: string; n: number; gz: string };
+export type Backups = { cur: Backup | null; hist: Backup[] };
+const HIST_MAX = 6;
+export function rotate(b: Backups | undefined, nw: Backup): Backups {
+  const cur = b?.cur || null, hist = b?.hist || [];
+  if (cur && cur.gz !== nw.gz && (cur.at.slice(0, 10) !== nw.at.slice(0, 10) || cur.dev !== nw.dev || cur.n > nw.n)) return { cur: nw, hist: [cur, ...hist].slice(0, HIST_MAX) };
+  return { cur: nw, hist };
+}
 export async function deskRoute(req: Req, res: Res): Promise<void> {
-  const uid = await requireUser(req), b = body<{ state?: unknown }>(req), raw = JSON.stringify(b.state ?? null);
+  const uid = await requireUser(req);
+  const old = (check(await db().from('fomodesk_desk').select('state').eq('user_id', uid).limit(1)) as Array<{ state: Record<string, unknown> | null }>)[0]?.state || {}, B = old._b as Backups | undefined;
+  if (req.method === 'GET') {
+    res.setHeader('Cache-Control', 'no-store'); const v = q(req, 'v'), one = v === '' ? B?.cur : B?.hist[Number(v)];
+    return send(res, 200, { backup: one || null, hist: (B?.hist || []).map(h => ({ at: h.at, dev: h.dev, n: h.n })) });
+  }
+  const b = body<{ state?: unknown; full?: { gz?: unknown; dev?: unknown; n?: unknown } }>(req), raw = JSON.stringify(b.state ?? null);
   if (raw.length > 900_000) throw new HttpError(413, 'Instantané trop volumineux');
-  check(await db().from('fomodesk_desk').upsert({ user_id: uid, state: b.state, updated_at: new Date().toISOString() }));
-  send(res, 200, { ok: true, bytes: raw.length });
+  let nb = B;
+  if (b.full) {
+    const gz = String(b.full.gz || ''), n = Number(b.full.n) || 0; if (!/^[A-Za-z0-9+/=]{20,}$/.test(gz)) throw new HttpError(400, 'Sauvegarde illisible'); if (gz.length > 3_000_000) throw new HttpError(413, 'Sauvegarde trop volumineuse');
+    if (n > 0) nb = rotate(B, { at: new Date().toISOString(), dev: String(b.full.dev || '').slice(0, 40), n, gz });   /* un bureau vide n'écrase jamais une sauvegarde */
+  }
+  const st = b.state && typeof b.state === 'object' ? b.state as Record<string, unknown> : old;
+  check(await db().from('fomodesk_desk').upsert({ user_id: uid, state: { ...st, ...(nb ? { _b: nb } : {}) }, updated_at: new Date().toISOString() }));
+  send(res, 200, { ok: true, bytes: raw.length, saved: nb?.cur?.at || null });
 }
 
 /* ---------------- serveur MCP ---------------- */
@@ -95,7 +117,8 @@ async function userFromKey(req: Req): Promise<string | null> {
 }
 const txt = (o: unknown, isError = false) => ({ content: [{ type: 'text', text: typeof o === 'string' ? o : JSON.stringify(o) }], ...(isError ? { isError: true } : {}) });
 function pick(state: Record<string, unknown>, sec: string): unknown {
-  if (sec === 'all' || !sec) return state; return state[sec] ?? `section « ${sec} » absente de l'instantané`;
+  if (sec === '_b') return 'section inconnue'; if (sec === 'all' || !sec) { const { _b, ...o } = state; void _b; return o; }   /* la sauvegarde complète ne sort pas ici */
+  return state[sec] ?? `section « ${sec} » absente de l'instantané`;
 }
 export async function callTool(uid: string | null, name: string, a: Record<string, unknown>): Promise<unknown> {
   if (name === 'fomo_public_data') return txt(await refreshData((Array.isArray(a.tickers) ? a.tickers : []).map(String), new Set(['fx', 'px', 'eia'])));

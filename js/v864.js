@@ -175,10 +175,10 @@ document.addEventListener('mousedown',e=>{const b=e.target.closest&&e.target.clo
 function wl(){if(ui.tab!=='an')return;document.querySelectorAll('#side button.wl[data-act="tk"]').forEach(b=>{if(b.parentElement.classList.contains('wl64'))return;
   const w=document.createElement('div');w.className='wl64';b.parentElement.insertBefore(w,b);w.appendChild(b);
   w.insertAdjacentHTML('beforeend',`<span class="wl64-a"><button type="button" class="wl64-o" data-o64="${esc(b.dataset.id)}" title="Ouvrir l'analyse" aria-label="Ouvrir">↗</button><button type="button" class="wl64-d" data-d64="${esc(b.dataset.id)}" title="Supprimer ce titre de la liste" aria-label="Supprimer">✕</button></span>`);});}
-document.addEventListener('click',e=>{const o=e.target.closest&&e.target.closest('[data-o64]'),d=e.target.closest&&e.target.closest('[data-d64]');
+document.addEventListener('click',async e=>{const o=e.target.closest&&e.target.closest('[data-o64]'),d=e.target.closest&&e.target.closest('[data-d64]');
   if(o){e.preventDefault();e.stopPropagation();open(o.dataset.o64);}
   if(d){e.preventDefault();e.stopPropagation();const k=d.dataset.d64,a=S.an.assets[k];if(!a)return;
-    if(!confirm(`Retirer ${a.t||k} (${a.n||''}) des titres couverts ? La fiche reste en cache et peut être rouverte par la recherche.`))return;
+    if(!await dlgOk(`Retirer ${a.t||k} (${a.n||''}) des titres couverts ? La fiche reste en cache et peut être rouverte par la recherche.`))return;
     delete S.an.assets[k];if(ui.tk===k)ui.tk=Object.keys(S.an.assets)[0]||null;save();renderAll();toast(`${a.t||k} retiré des titres couverts`);}},true);
 {const _r=renderAll;renderAll=function(){const r=_r.apply(this,arguments);try{wl();}catch(e){}return r;};}
 const s=document.createElement('style');s.textContent=`

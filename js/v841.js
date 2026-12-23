@@ -26,7 +26,7 @@ async function oilLive(force){if(OIL41.busy||(!force&&Date.now()-OIL41.at<10*60e
       let w=map.get(wk);if(!w){w={wk,api:[null,null,null,null],eia:[null,null,null,null],lvl:null};map.set(wk,w);}
       const cur=w[e.k]||[];if(String(cur[2])!==String(e.actual===null?NaN:e.actual))n++;w[e.k]=[P.d,P.t,e.actual===null?NaN:e.actual,e.forecast===null?NaN:e.forecast];   /* NaN = pas encore publié (affiché « non publié », jamais lu comme 0) */});
     const W=[...map.values()].sort((p,q)=>p.wk<q.wk?-1:1);
-    for(let i=1;i<W.length;i++){const w=W[i],p=W[i-1];if(!isFinite(w.lvl)||w.lvlCalc){w.lvl=isFinite(p.lvl)&&isFinite(w.eia[2])?Math.round((p.lvl+w.eia[2])*1000)/1000:null;w.lvlCalc=w.lvl!==null;}}
+    for(let i=1;i<W.length;i++){const w=W[i],p=W[i-1];if(w.lvl===null||!isFinite(w.lvl)||w.lvlCalc){w.lvl=p.lvl!==null&&isFinite(p.lvl)&&isFinite(w.eia[2])?Math.round((p.lvl+w.eia[2])*1000)/1000:null;w.lvlCalc=w.lvl!==null;}}
     OIL_STK.w=W;OIL_STK.at=j.at;OIL_STK.src.api=OIL_STK.src.inv='https://www.tradingview.com/economic-calendar/';OIL_STK.live=true;
     if(next.api)OIL_STK.next.api=next.api;if(next.eia)OIL_STK.next.eia=next.eia;
     try{localStorage.setItem('fomo.oil',JSON.stringify(OIL_STK));}catch(e){}OIL41.err='';if(n&&ui.tab==='cm')renderCM();}

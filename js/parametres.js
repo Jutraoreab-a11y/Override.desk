@@ -4,7 +4,7 @@
      Claude traite alors les demandes du SaaS (études de marché, LBO, comptes, cours) avec l'abonnement de l'utilisateur, sans clé API Anthropic.
    - Les recherches lancées hors de l'application Claude, compte connecté et connecteur créé, partent dans la file des demandes ;
      le résultat déposé par Claude est appliqué automatiquement à l'ouverture suivante (ou dans la minute si la page est ouverte). */
-const SITE='https://override-desk.vercel.app';
+const SITE='https://faucondev-fomodesk.157-180-44-243.sslip.io';
 const setBase=()=>(typeof liveBase==='function'&&liveBase())||(/^https?:$/.test(location.protocol)&&!/(^|\.)(claude\.ai|claudeusercontent\.com)$/.test(location.hostname)?location.origin:SITE);
 const setSrv=()=>typeof liveReachable==='function'&&liveReachable();
 const setSess=()=>typeof FLUX==='object'&&!!FLUX.session;
@@ -86,7 +86,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.c
     if(!Object.keys(u).length){toast('Rien à modifier');return;}const r=await FLUX.sb.auth.updateUser(u);toast(r.error?'Mise à jour impossible : '+r.error.message:(u.email?'Lien de confirmation envoyé à '+u.email+(u.password?' ; mot de passe changé':''):'Mot de passe changé'));renderAll();}
   else if(a==='setlogout'){if(setSess()&&FLUX.sb)await FLUX.sb.auth.signOut();FLUX.session=null;FLUX.on=false;SETK.keys=null;toast('Déconnecté');renderAll();}
   else if(a==='setnewkey'){if(!setSess())return;SETK.busy=true;renderAll();try{const r=await liveApi('/api/v1/keys',{method:'POST',body:{label:'Claude '+new Date().toLocaleDateString('fr-FR')}});SETK.newKey=r.key;SETK.err='';setKeySet(r.key);try{localStorage.setItem('fomo.mcp','1');}catch(x){}toast('Clé créée : copiez l\'adresse du connecteur');}catch(x){SETK.err=setErrFr(x.message);toast('Création impossible : '+SETK.err);}SETK.busy=false;await setLoadKeys();renderAll();}
-  else if(a==='setrevoke'){if(!confirm('Révoquer cette clé ? Claude ne pourra plus se connecter avec elle.'))return;try{await liveApi('/api/v1/keys?id='+encodeURIComponent(b.dataset.id),{method:'DELETE'});toast('Clé révoquée');}catch(x){toast('Révocation impossible : '+x.message);}setLoadKeys();}
+  else if(a==='setrevoke'){if(!await dlgOk('Révoquer cette clé ? Claude ne pourra plus se connecter avec elle.'))return;try{await liveApi('/api/v1/keys?id='+encodeURIComponent(b.dataset.id),{method:'DELETE'});toast('Clé révoquée');}catch(x){toast('Révocation impossible : '+x.message);}setLoadKeys();}
   else if(a==='setshowkey'){SETK.show=!SETK.show;renderAll();}
   else if(a==='setcpkey')setCopy(SETK.newKey||setKeyGet());
   else if(a==='setcpurl')setCopy(v('setUrl'));else if(a==='setcpmsg')setCopy(((document.getElementById('setMsg')||{}).value)||'');
@@ -145,9 +145,9 @@ if(typeof rsRun==='function'){const _rr=rsRun;rsRun=async function(mod,subject,i
   return _rr.apply(this,arguments);};}
 async function jobsPoll(){if(!setSess())return;let r;try{r=await liveApi('/api/v1/jobs?status=done');}catch(e){return;}const J=(r.jobs||[]).filter(j=>j.module!=='chat');if(!J.length)return;   /* les réponses de l'assistant sont lues par js/assistant.js */const ids=[];
   for(const j of J){if(!j.result||typeof j.result!=='object'){ids.push(j.id);continue;}JOBRES[j.module+'|'+j.subject]=j.result;ids.push(j.id);
-    try{if(j.module==='bp')await rsMarket('job');else if(j.module==='lbo'){const d=(S.lbo.list||[]).find(x=>lboSec(x)===j.subject);if(d){const o=S.lbo.cur;S.lbo.cur=d.id;try{await rsLbo('job');}finally{S.lbo.cur=o;}}}
+    try{if(j.module==='bp')await rsMarket('job');else if(j.module==='lbo'){const d=(S.lbo.list||[]).find(x=>lboSec(x)===j.subject);if(d){const o=S.lbo.cur;S.lbo.cur=d.id;let q;try{q=rsLbo('job');}finally{S.lbo.cur=o;}await q;}}
       else if(j.module==='an'){const k=Object.keys(S.an.assets).find(x=>S.an.assets[x].t===j.subject);if(k){await rsAn('job',k);S.an.assets[k].fundAt=new Date().toISOString();save();}}
-      else if(j.module==='cm'){jobCmSeries(j.result);const o=ui.cmA;ui.cmA=j.subject;await rsCm('job');ui.cmA=o;}}catch(e){console.error('job',e);}}
+      else if(j.module==='cm'){jobCmSeries(j.result);const o=ui.cmA;ui.cmA=j.subject;let q;try{q=rsCm('job');}finally{ui.cmA=o;}await q;}}catch(e){console.error('job',e);}}
   try{await liveApi('/api/v1/jobs',{method:'POST',body:{action:'ack',ids}});}catch(e){}toast(`${J.length} résultat(s) de Claude appliqué(s)`);}
 setTimeout(jobsPoll,4000);setInterval(jobsPoll,60000);
 
@@ -157,14 +157,13 @@ function deskSnap(){const A={};Object.entries(S.an.assets).forEach(([k,a])=>{A[k
   try{const R=anCalc(k);A[k].decision={valeur_ref:R.ref,achat:R.buy,stop:R.sl,objectif:R.tp,positif:R.positive};}catch(e){}});
   return{an:A,bp:{nom:S.bp.name,secteur:S.bp.sector,zone:S.bp.zone,marche:S.bp.mkt,tamOv:S.bp.tamOv,cagrOv:S.bp.cagrOv},lbo:S.lbo&&S.lbo.list,pf:{lignes:S.hold,positions:S.pf&&S.pf.positions},
     cm:typeof OIL_STK==='object'?{stocks_brut:OIL_STK.w.slice(-5)}:null,profil:{prenom:prenom()},maj:new Date().toISOString()};}
-{const _sv=save;save=function(){_sv.apply(this,arguments);if(!setSess())return;clearTimeout(deskT);deskT=setTimeout(async()=>{try{const st=deskSnap(),js=JSON.stringify(st);if(js===deskLast)return;await liveApi('/api/v1/desk',{method:'POST',body:{state:st}});deskLast=js;}catch(e){}},30000);};}
+/* v8.71 : l'instantané part avec la sauvegarde complète (js/v871.js) */
 
 /* v8.26 : règle « à chaque connexion » : dès qu'une nouvelle connexion au compte est détectée (date de dernière connexion changée),
    FOMO.DESK lance une mise à jour complète et, si le connecteur Claude est créé dans ce navigateur, envoie à Claude
    les demandes des quatre volets (étude de marché, LBO, comptes du titre affiché, cours de l'actif affiché). Une seule passe par connexion. */
 const LOGIN_K='fomo.loginrun';let LOGIN_RUN=false;
 async function loginRun(){const t0=Date.now();while(typeof AF==='object'&&AF.run&&Date.now()-t0<120000)await new Promise(r=>setTimeout(r,1000));
-  toast('Connexion détectée : mise à jour complète de FOMO.DESK…');
   if(typeof afRun==='function')await afRun(true);}
 
 /* v8.27 : « tout le SaaS » : une mise à jour complète (connexion ou « Tout mettre à jour ») envoie à Claude une demande
@@ -173,12 +172,12 @@ async function loginRun(){const t0=Date.now();while(typeof AF==='object'&&AF.run
 let JOB_AUTO=false;
 async function jobsAll(auto){if(!jobsOn())return;JOB_AUTO=!!auto;JOB_QUIET=true;JOB_SENDING=true;try{afBar();}catch(e){}JOB_N.sent=0;JOB_N.ko=0;const run=async f=>{try{await f();}catch(e){console.error('demande',e);}};
   try{await run(()=>rsMarket('all'));
-    const oL=S.lbo&&S.lbo.cur;for(const d of (S.lbo&&S.lbo.list)||[]){S.lbo.cur=d.id;await run(()=>rsLbo('all'));}if(S.lbo)S.lbo.cur=oL;
+    for(const d of (S.lbo&&S.lbo.list)||[]){await run(()=>{const o=S.lbo.cur;S.lbo.cur=d.id;let p;try{p=rsLbo('all');}finally{S.lbo.cur=o;}return p;});}
     for(const k of Object.keys(S.an.assets))await run(()=>rsAn('all',k));
-    const oC=ui.cmA;for(const c of ['brent','wti','gold','silver']){ui.cmA=c;await run(()=>rsCm('all'));}ui.cmA=oC;}
+    for(const c of ['brent','wti','gold','silver'])await run(()=>{const o=ui.cmA;ui.cmA=c;let p;try{p=rsCm('all');}finally{ui.cmA=o;}return p;});}   /* v8.71 : l'actif affiché ne change plus pendant l'envoi */
   finally{JOB_QUIET=false;JOB_SENDING=false;JOB_AUTO=false;}
   if(JOB_N.sent){const t=jtGet();jtSet({n:Math.max(JOB_N.sent,t?t.n:0),at:Date.now()});await jobWake();jtPoll();}
-  toast(JOB_N.ko?`File des demandes indisponible (${JOB_N.ko} échec(s)), ${JOB_N.sent} demande(s) transmise(s) à Claude`
+  if(!auto)toast(JOB_N.ko?`File des demandes indisponible (${JOB_N.ko} échec(s)), ${JOB_N.sent} demande(s) transmise(s) à Claude`
     :`${JOB_N.sent} demande(s) transmise(s) pour tout FOMO.DESK : Claude est réveillé automatiquement et les traite, les résultats s'appliquent ici.`);}
 if(typeof afRun==='function'){const _af=afRun;afRun=async function(force){if(force)await jobsAll();return _af.apply(this,arguments);};}
 

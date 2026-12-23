@@ -93,14 +93,14 @@ function fxMount(m){const P=document.getElementById('p-'+m);if(!P)return;const o
 if(typeof renderAN==='function'){const _ra=renderAN;renderAN=function(){_ra.apply(this,arguments);try{fxMount('an');}catch(e){console.error('fx an',e);}};}
 function fxKeep(m){const p=prjCur(m),v=verCur(m);if(v&&prjDirty(m)&&sameTk(m))v.data=prjSnap(m);}
 function fxOpen(m,pid,vid){fxKeep(m);ui['prj_'+m]=pid;const p=prjCur(m);if(!p)return;p.cur=vid;prjApply(m,verCur(m).data);if(m==='bp')S.bpStarted=true;save();renderAll();toast('Ouvert : '+p.name+' · '+verCur(m).label);}
-function fxRename(m,pid,vid){const p=S.prj[m].find(x=>x.id===pid);if(!p)return;const v=vid&&p.versions.find(x=>x.id===vid),cur=v?v.label:p.name;
-  const n=prompt(v?'Nouveau nom de la version':'Nouveau nom du projet',cur);if(n===null)return;const t=n.trim().slice(0,80);if(!t)return;
+async function fxRename(m,pid,vid){const p=S.prj[m].find(x=>x.id===pid);if(!p)return;const v=vid&&p.versions.find(x=>x.id===vid),cur=v?v.label:p.name;
+  const n=await dlgAsk(v?'Nouveau nom de la version':'Nouveau nom du projet',cur);if(n===null)return;const t=n.trim().slice(0,80);if(!t)return;
   if(v)v.label=t;else p.name=t;save();renderAll();toast('Renommé : '+t);}
-function fxFolder(m,pid){const p=S.prj[m].find(x=>x.id===pid);if(!p)return;const n=prompt('Dossier de classement (vide = Sans dossier)',p.folder||'');if(n===null)return;p.folder=n.trim().slice(0,60);save();renderAll();}
-function fxDelete(m,pid,vid){const L=S.prj[m],p=L.find(x=>x.id===pid);if(!p)return;
-  if(vid&&p.versions.length>1){const v=p.versions.find(x=>x.id===vid);if(!confirm(`Supprimer la version « ${v.label} » de « ${p.name} » ? Cette action est définitive.`))return;
+async function fxFolder(m,pid){const p=S.prj[m].find(x=>x.id===pid);if(!p)return;const n=await dlgAsk('Dossier de classement (vide = Sans dossier)',p.folder||'');if(n===null)return;p.folder=n.trim().slice(0,60);save();renderAll();}
+async function fxDelete(m,pid,vid){const L=S.prj[m],p=L.find(x=>x.id===pid);if(!p)return;
+  if(vid&&p.versions.length>1){const v=p.versions.find(x=>x.id===vid);if(!await dlgOk(`Supprimer la version « ${v.label} » de « ${p.name} » ? Cette action est définitive.`))return;
     p.versions=p.versions.filter(x=>x.id!==vid);if(p.cur===vid)p.cur=p.versions[p.versions.length-1].id;if(prjCur(m).id===p.id)prjApply(m,verCur(m).data);save();renderAll();toast('Version supprimée');return;}
-  if(!confirm(`Supprimer le projet « ${p.name} » et ses ${p.versions.length} version${p.versions.length>1?'s':''} ? Cette action est définitive.`))return;
+  if(!await dlgOk(`Supprimer le projet « ${p.name} » et ses ${p.versions.length} version${p.versions.length>1?'s':''} ? Cette action est définitive.`))return;
   S.prj[m]=L.filter(x=>x.id!==pid);
   if(!S.prj[m].length){if(m==='bp'){S.bpStarted=false;ui.bpNew=false;}else{prjInit();}}
   if(S.prj[m].length){if(!S.prj[m].find(x=>x.id===ui['prj_'+m]))ui['prj_'+m]=S.prj[m][0].id;prjApply(m,verCur(m).data);}

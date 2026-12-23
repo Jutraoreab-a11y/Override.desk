@@ -24,7 +24,7 @@ async function verLocal(act,mod,vid){const p=prjCur(mod),v=p.versions.find(x=>x.
   if(act==='verval'||act==='verrej'){if(!can(r,'admin','valideur')){toast('Rôle insuffisant : valideur ou administrateur requis');return;}
     if(v.author===me){toast('Règle des quatre yeux : l\'auteur ne peut pas valider sa propre version');return;}
     const h=await sha256Hex(canonJ(v.data));if(act==='verval'&&h!==v.hash){toast('Les données ont changé depuis la soumission : soumettre à nouveau');v.status='brouillon';save();renderAll();return;}
-    const c=prompt(act==='verval'?'Commentaire de validation (facultatif)':'Motif du rejet','')??'';
+    const c=await dlgAsk(act==='verval'?'Commentaire de validation (facultatif)':'Motif du rejet','')??'';
     if(act==='verval'){v.status='validee';v.valBy=me;v.valAt=now;v.comment=c;}else{v.status='rejetee';v.comment=c;}
     auditLog(`prj.${mod}.${v.label}`,'soumise',v.status,act==='verval'?'validation':'rejet'+(c?' : '+c:''));toast(act==='verval'?'Version validée, empreinte enregistrée':'Version rejetée');}
   if(act==='verchk'){const h=await sha256Hex(canonJ(v.data));toast(h===v.hash?`Version intègre : empreinte ${h.slice(0,12)}… identique à celle validée le ${new Date(v.valAt).toLocaleDateString('fr-FR')}`:'Alerte : la version a été modifiée après validation');}
@@ -41,7 +41,7 @@ async function teamAct(a,el){try{const ws=TEAM.ws,B=(o)=>liveApi('/api/v1/team/'
     if(a==='wsrole')await B({ep:'workspaces',b:{action:'role',workspace_id:ws,user_id:el.dataset.u,role:el.value}});
     if(a==='wspub'){const mod=el.dataset.id,p=prjCur(mod),v=verCur(mod);if(prjDirty(mod))v.data=prjSnap(mod);const r=await B({ep:'versions',b:{action:'create',workspace_id:ws,module:mod,project:p.name,label:v.label,data:v.data}});v.remote=r.id;v.hash=r.content_hash;toast('Version publiée dans l\'espace');}
     if(a==='rvsub')await B({ep:'versions',b:{action:'submit',id:el.dataset.v}});
-    if(a==='rvval'||a==='rvrej'){const c=prompt(a==='rvval'?'Commentaire de validation (facultatif)':'Motif du rejet','')??'';const r=await B({ep:'versions',b:{action:a==='rvval'?'validate':'reject',id:el.dataset.v,comment:c}});toast(a==='rvval'?'Version validée et signée par le serveur':'Version rejetée');}
+    if(a==='rvval'||a==='rvrej'){const c=await dlgAsk(a==='rvval'?'Commentaire de validation (facultatif)':'Motif du rejet','')??'';const r=await B({ep:'versions',b:{action:a==='rvval'?'validate':'reject',id:el.dataset.v,comment:c}});toast(a==='rvval'?'Version validée et signée par le serveur':'Version rejetée');}
     if(a==='rvchk'){const r=await liveApi('/api/v1/team/versions?action=verify&id='+el.dataset.v);toast(r.intact&&r.signed?'Version intègre, signature du serveur valide':r.intact?'Données intègres, signature absente ou invalide':'Alerte : données modifiées depuis la création');}
     if(a==='rvopen'){const r=await liveApi('/api/v1/team/versions?id='+el.dataset.v),mod=r.module;if(mod!=='bp'&&mod!=='an'){toast('Ouverture prévue pour le business plan et l\'analyse');return;}
       const p=prjCur(mod),n={id:uid('v'),label:r.label+' (espace)',date:new Date().toISOString(),note:'Copie de la version partagée '+r.id.slice(0,8),data:r.data,remote:r.id,status:r.status==='validee'?'validee':'brouillon',hash:r.content_hash,valAt:r.validated_at};n.dd=n.date.slice(0,10);p.versions.push(n);p.cur=n.id;prjApply(mod,n.data);toast('Version ouverte en local');}
