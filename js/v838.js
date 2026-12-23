@@ -126,7 +126,7 @@ document.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t&&
 const SC38_IND={saas:[55,54],fintech:[29,25,26],health:[31,32,30],energy:[73,42,70],cyber:[55,54,52],edtech:[10,55],agri:[16,15],logi:[46,47,48,49]};
 const sc38Cards=G=>[...G.querySelectorAll(':scope>.card')];
 const sc38Title=c=>((c.querySelector('h2')||{}).textContent||'').trim();
-function sc38Peers(){const sk=ui.secTarget,ids=new Set(SC38_IND[sk]||[]);if(!ids.size||typeof UNIV!=='object')return'';
+function sc38Peers(){const sk=ui.secTarget,ids=new Set(SC38_IND[sk]||[]);if(!ids.size||typeof UNIV!=='object'||!UNIV.ready)return'';
   const rows=UNIV.rows.filter(r=>ids.has(r[2])&&r[5]<=2).sort((a,b)=>a[5]-b[5]).slice(0,30),tot=UNIV.rows.filter(r=>ids.has(r[2])).length;
   const inds=[...ids].map(i=>`<button class="chip" data-act="sc38ind" data-id="${i}" title="Voir les ${UNIV.rows.filter(r=>r[2]===i).length.toLocaleString('fr-FR')} sociétés cotées">${esc(UNIV.ind[i].fi)}</button>`).join('');
   return`<div class="sc38p"><h3 class="h3">Sociétés cotées comparables <span class="meta">${tot.toLocaleString('fr-FR')} sociétés dans ${ids.size} industrie${ids.size>1?'s':''} · grandes capitalisations affichées</span></h3>
@@ -136,12 +136,12 @@ function sc38Peers(){const sk=ui.secTarget,ids=new Set(SC38_IND[sk]||[]);if(!ids
     <p class="note">Univers : ${esc(UNIV.src)}. Un clic ouvre l'analyse financière de la société (comptes publiés).</p></div>`;}
 function sc38(){const P=document.getElementById('p-sc'),G=P&&(P.querySelector(':scope>.grid')||P);if(!G||typeof UNIV!=='object')return;const mode=ui.scMap||'cot',U=uvS();
   const seg=`<div class="card s12 noprint sc38seg"><div class="seg" role="tablist" aria-label="Type de sociétés">
-      <button role="tab" data-act="scmap" data-id="cot" aria-selected="${mode==='cot'}">Sociétés cotées <span class="meta">${UNIV.rows.length.toLocaleString('fr-FR')} · ${UNIV.ind.length} industries</span></button>
+      <button role="tab" data-act="scmap" data-id="cot" aria-selected="${mode==='cot'}">Sociétés cotées <span class="meta">${UNIV.n.toLocaleString('fr-FR')} · ${UNIV.ind.length} industries</span></button>
       <button role="tab" data-act="scmap" data-id="nc" aria-selected="${mode==='nc'}">Sociétés non cotées <span class="meta">vos dossiers · ${(S.sc.list||[]).length}</span></button></div></div>`;
   const C=sc38Cards(G),first=C.find(c=>/^(I\. Tamis|II\. Mapping 1)/.test(sc38Title(c)))||C[0];
   if(mode==='cot'){C.forEach(c=>{if(/^(I\. Tamis|II\. Mapping 1|Mapping 2|Dossiers class|Paramètres)/.test(sc38Title(c))||c.querySelector('[data-act=scper], select.scper'))c.remove();});
     const per=[...G.querySelectorAll(':scope>.card')].find(c=>/Période d'analyse/.test(c.textContent));if(per)per.remove();
-    const body=`<div class="card s12 sc38cot"><div class="mmgrid">${uvFilters()}<div class="mmmain"><div class="grid">${U.view==='cos'&&U.sel?uvCosHTML():uvSecHTML()}</div></div></div></div>`;
+    const body=!UNIV.ready?uvWait():`<div class="card s12 sc38cot"><div class="mmgrid">${uvFilters()}<div class="mmmain"><div class="grid">${U.view==='cos'&&U.sel?uvCosHTML():uvSecHTML()}</div></div></div></div>`;
     G.insertAdjacentHTML('afterbegin',seg+body);}
   else{if(first)first.insertAdjacentHTML('beforebegin',seg);else G.insertAdjacentHTML('afterbegin',seg);
     const m2=sc38Cards(G).find(c=>/^Mapping 2/.test(sc38Title(c)));if(m2)m2.insertAdjacentHTML('beforeend',sc38Peers());}}

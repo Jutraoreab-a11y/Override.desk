@@ -17,8 +17,9 @@ const dlgOk=text=>{const del=/^(Supprimer|Vider|Révoquer|Retirer)/.test(text),i
 (()=>{
 /* ---------- 2. Aucun rendu pendant une saisie ---------- */
 const T={act:0,last:0,wait:new Set(),deep:0,timer:0};window.EDIT71=T;
-const isField=el=>!!(el&&el.matches&&el.matches('textarea,select,input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=range]):not([type=file])')&&el.closest('#main,#topbar,main,.ai-box'));
-const typing=()=>isField(document.activeElement)&&document.hasFocus!==undefined&&Date.now()-T.last<180000;
+const isField=el=>!!(el&&el.matches&&el.matches('textarea,select,input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=range]):not([type=file])')&&el.closest('#main,#topbar,#ctx,main,.ai-box'));
+/* v8.73 : la barre de recherche compte aussi, tant qu'elle contient du texte */
+const typing=()=>isField(document.activeElement)&&!(document.activeElement.id==='q'&&!document.activeElement.value.trim())&&document.hasFocus!==undefined&&Date.now()-T.last<180000;
 const hot=()=>Date.now()-T.act<700;
 addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('[data-act],button,a,[role=tab],summary');if(c&&!isField(e.target)){T.act=Date.now();
   const F=c.closest('form');if(F&&c.dataset.act)[...F.elements].forEach(x=>{x._sent71=true;});}},true);
@@ -34,7 +35,7 @@ setInterval(()=>{if(T.wait.size)flush();},5000);
 function flush(){if(!T.wait.size||typing())return;const L=T.wait;T.wait=new Set();const ks=L.has('renderAll')?['renderAll']:[...L];ks.forEach(k=>{try{window71[k]();}catch(e){console.error('v871 '+k,e);}});}
 const keyOf=el=>el.dataset.lk?`[data-lk="${CSS.escape(el.dataset.lk)}"]`:el.dataset.k?`.f[data-k="${CSS.escape(el.dataset.k)}"]`:el.dataset.id54!==undefined?`[data-id54="${CSS.escape(el.dataset.id54)}"]`:el.dataset.ui?`[data-ui="${CSS.escape(el.dataset.ui)}"]`:el.id?'#'+CSS.escape(el.id):el.name?`${el.form&&el.form.id?'#'+CSS.escape(el.form.id)+' ':''}[name="${CSS.escape(el.name)}"]`:null;
 function snap(){const a=document.activeElement,M=document.getElementById('main'),D=[];
-  document.querySelectorAll('#main input,#main textarea,#main select').forEach(el=>{if(!el._dirty71||el._sent71||!isField(el)||el.dataset.lk||el.dataset.k||el.dataset.ui)return;const k=keyOf(el);if(k)D.push([k,el.value]);});
+  document.querySelectorAll('#main input,#main textarea,#main select,#ctx input').forEach(el=>{if(!el._dirty71||el._sent71||!isField(el)||el.dataset.lk||el.dataset.k||el.dataset.ui)return;const k=keyOf(el);if(k)D.push([k,el.value]);});
   let f=null;if(isField(a)){f={k:keyOf(a),s:null,e:null};try{f.s=a.selectionStart;f.e=a.selectionEnd;}catch(e){}}
   return{D,f,sc:M?M.scrollTop:0,wy:scrollY,tab:ui.tab,vol:hot()};}
 function back(s){if(s.tab!==ui.tab)return;s.D.forEach(([k,v])=>{let el=null;try{el=document.querySelector(k);}catch(e){}if(el&&el.value!==v&&(!s.vol||el.name)){el.value=v;el._dirty71=true;}else if(el&&el.value===v)el._dirty71=true;});

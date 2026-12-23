@@ -228,7 +228,9 @@ if(typeof uvOpenCo==='function'){const _uo=uvOpenCo;uvOpenCo=async function(sym)
   return _uo.apply(this,arguments);};}
 
 /* ---------- mise à niveau des titres couverts (une fois par version de fiche) et paramètres par défaut ---------- */
+/* v8.73 : attend l'annuaire quand un titre est à mettre à niveau (la croissance de l'industrie entre dans ses estimations) */
 function fiMigrate(){const c=S.an.crit,dc=DEF.an.crit;[['scBm',-20],['scBg',-10],['scUm',15],['scUg',5]].forEach(([k,v])=>{if(dc[k]===undefined)dc[k]=v;if(c[k]===undefined)c[k]=v;});
+  if(!UNIV.ready&&Object.keys(S.an.assets).some(id=>S.an.assets[id].fv!==FICHE_V))return false;
   Object.keys(S.an.assets).forEach(id=>{const a=S.an.assets[id];if(a.fv===FICHE_V)return;const k=ficheKeyOf(id),b=k&&ficheGet(k);if(!b)return;
     const keep={n:a.n,sec:a.sec,sub:a.sub,g:a.g,tg:a.tg,wacc:a.wacc,cat:a.cat,catTxt:a.catTxt,tamS:a.tamS,tamTxt:a.tamTxt,peers:a.peers,ovNote:a.ovNote,t:a.t};
     ficheApply(a,b,k,false);Object.assign(a,keep);const D=DEF.an.assets[id];if(D&&D.fv!==FICHE_V){const kd={n:D.n,sec:D.sec,sub:D.sub,g:D.g,tg:D.tg,wacc:D.wacc,cat:D.cat,catTxt:D.catTxt,tamS:D.tamS,tamTxt:D.tamTxt,peers:D.peers,ovNote:D.ovNote,t:D.t};ficheApply(D,b,k,false);Object.assign(D,kd);}});}

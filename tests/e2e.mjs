@@ -38,7 +38,7 @@ await step('mapping visible dans Analyse financière, date de mise à jour sur c
   for (const t of ['bp', 'an', 'sc', 'lbo', 'pf', 'cm', 'pc']) { ui.tab = t; renderAll(); const m = document.querySelector('#p-' + t + ' .majbar'); if (!m || !/Mise à jour : \d{2}\/\d{2}\/\d{4} à \d{2}:\d{2}/.test(m.textContent)) throw new Error('date de mise à jour absente : ' + t); }
   const C = cmCalc(), s = C.s, i = s.d.indexOf('2026-10-02'); if (Math.abs(C.R[i].spread - (s.brentS[i] - s.wtiF[i])) > 1e-9 || C.R[i].spread > 12) throw new Error('spread Brent − WTI ' + C.R[i].spread);
 }));
-await step('mapping multi-actifs', async () => { await p.evaluate(() => { ui.tab = 'an'; renderAll(); }); await p.click('[data-act=anmopen]');
+await step('mapping multi-actifs', async () => { await p.evaluate(() => uvLoad().then(() => 1)); await p.evaluate(() => { ui.tab = 'an'; renderAll(); }); await p.click('[data-act=anmopen]');
   for (const c of ['stk', 'etf', 'cry', 'cmd']) await p.evaluate(c => { S.mm.cls = c; renderAnMap(); if (!document.querySelectorAll('#anmap svg.mm .pt').length) throw new Error('quadrant vide ' + c); }, c); });
 await step('mapping : secteurs puis industries, sociétés, fiche en cache et analyse financière', async () => {
   await p.evaluate(() => { ui.tab = 'an'; ui.anX = null; S.mm.cls = 'stk'; S.uv = { view: 'sec' }; ui.anmOpen = true; renderAnMap();
