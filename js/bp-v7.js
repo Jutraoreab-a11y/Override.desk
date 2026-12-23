@@ -45,7 +45,7 @@ function bpTamCard(r){const b=S.bp,T=bpTam(r),H=r.H,sel=Math.min(T.length-1,Math
       <div class="stat"><div class="k">SAM</div><div class="x">${big(r.sam)}</div><div class="d">${pct(+b.samPct,2)} du TAM</div></div>
       <div class="stat"><div class="k">SOM</div><div class="x amb">${big(r.som)}</div><div class="d">${pct(+b.somPct,1)} du SAM</div></div>
       <div class="stat"><div class="k">CAGR retenu</div><div class="x">${pct(r.cagr)}</div><div class="d">${b.cagrOv>0?'forcé':'secteur ajusté de la zone'}</div></div>
-      <div class="stat"><div class="k">CA A${H} / SOM</div><div class="x ${r.somShare>100?'down':r.somShare>50?'amb':''}">${pct(r.somShare,1)}</div><div class="d">SOM de l'année de base</div></div></div>
+      <div class="stat"><div class="k">CA A${H} / SOM</div><div class="x ${r.somShare>102?'down':''}">${pct(r.somShare,1)}</div><div class="d">même année ; ${pct(r.samShare,1)} du SAM</div></div></div>
     <div class="funnel">${[['TAM',r.tam],['SAM',r.sam],['SOM',r.som]].map((x,i)=>`<div class="fr"><span>${x[0]}</span><div class="track"><div class="fill" style="width:${fw[i]}%"></div></div><span class="num">${big(x[1])}</span></div>`).join('')}</div>
     <h3 class="h3" style="margin-top:14px">1. Ventilation par échelle géographique</h3>${geo}
     <p class="note">Le modèle financier s'appuie sur la zone du modèle (sélecteur unique de la fiche). Les autres échelles sont calculées automatiquement ; le crayon force un TAM ou un taux de pénétration propre à chaque échelle.</p>
@@ -131,7 +131,7 @@ function bpGo(r,AL,SF){const b=S.bp,H=r.H,Hy=r.Y[H-1],k=r.mk,ko=AL.filter(a=>a.l
     {l:'Trésorerie',w:14,s:r.min.cash>=0?1:0,v:`point bas ${big(r.min.cash)}`,pos:'plan intégralement financé',neg:`financement manquant de ${big(-r.min.cash)}`},
     {l:'BFR',w:6,s:bfrD<=sWc?1:bfrD<=sWc*1.5?.5:0,v:`${nf(bfrD,0)} j de CA (secteur ${nf(sWc,0)} j)`,pos:'BFR maîtrisé',neg:'BFR trop lourd par rapport au secteur'},
     {l:'Marge EBITDA',w:6,s:Hy.em>SF.ebm+20?.5:Hy.em>=SF.ebm?1:Hy.em>=SF.ebm*.5?.5:0,v:`${pct(Hy.em,0)} en A${H} (secteur ${pct(SF.ebm,0)})`,pos:'marge au niveau du secteur',neg:Hy.em>SF.ebm+20?'marge très supérieure au secteur : hypothèse à démontrer':'marge inférieure au secteur'},
-    {l:'Capture du SOM',w:8,s:r.somShare<=50?1:r.somShare<=100?.5:0,v:`${pct(r.somShare,1)} du SOM en A${H}`,pos:'objectif de CA réaliste au regard du marché obtenable',neg:'objectif de CA trop agressif au regard du marché obtenable'},
+    {l:'Part du marché accessible',w:8,s:r.somShare>102||!(r.samShare<=10)?0:r.samShare<=6?1:.5,v:`${pct(r.samShare,1)} du SAM en A${H}`,pos:'part visée réaliste (6 % ou moins)',neg:'part visée élevée : à démontrer'},
     {l:'Tamis FOMO.DESK',w:k.nF?7:0,s:k.nF?k.passN/k.nF:0,v:k.nF<4?`${k.passN}/${k.nF} filtres renseignés (${4-k.nF} à compléter)`:`${k.passN}/4 filtres`,pos:'liquidité, catalyseur et marge de sécurité validés',neg:'un ou plusieurs filtres amont non franchis'},
     {l:'Scénario défavorable',w:8,s:bear.min.cash>=0?1:bear.min.cash>=r.min.cash-Math.abs(+b.raise||0)*0.2?.5:0,v:`point bas ${big(bear.min.cash)}`,pos:'le plan reste financé si prix, rétention, acquisition et croissance se dégradent ensemble',neg:'le plan n\'est plus financé en scénario défavorable : marge de sécurité insuffisante'},
     {l:'ROI investisseur',w:10,s:mult>=5?1:mult>=3?.5:0,v:isFinite(mult)?`${nf(mult,1)}× en A${H}${isFinite(irr)?', TRI '+pct(irr,0):''}`:'—',pos:'multiple de sortie élevé au multiple VE/CA du secteur après décote',neg:'multiple de sortie insuffisant pour le risque pris'}];
