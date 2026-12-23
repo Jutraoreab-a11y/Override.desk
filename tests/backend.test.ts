@@ -243,3 +243,12 @@ test('v8.71 — cours : nouveau format en colonnes, courbe du Brent, rotation de
   assert.deepEqual(R.lastClose({ data: { cols: ['t', 'o', 'c'], v: [['2026-12-22', '2026-12-23'], [1, 2], [2, 3.5]] } } as never), { c: 3.5, t: '2026-12-23' });
   assert.equal(typeof O.brentCurve, 'function'); assert.equal(typeof C.rotate, 'function');
 });
+
+test('v8.72 — un bureau vide n\'efface jamais la copie des dossiers', async () => {
+  const { deskMerge, deskEmpty } = await import('../lib/connector.js');
+  const plein = { an: { INTC: { t: 'INTC' } }, bp: { nom: 'SMEDE', etudes: [{ nom: 'SMEDE' }] }, lbo: [], pf: { lignes: [], positions: [] }, cm: { v: 1 }, maj: 'a' };
+  const vide = { an: {}, bp: { nom: '', etudes: [], marche: { hist: [] } }, lbo: [], pf: { lignes: [], positions: [] }, cm: { v: 2 }, diag: { ver: 'x' }, maj: 'b' };
+  assert.equal(deskEmpty(vide), true); assert.equal(deskEmpty(plein), false);
+  assert.deepEqual(deskMerge(plein, vide), { ...plein, cm: { v: 2 }, diag: { ver: 'x' } });
+  const autre = { ...plein, an: {}, maj: 'c' }; assert.equal(deskMerge(plein, autre), autre); assert.equal(deskMerge({}, vide), vide); assert.equal(deskMerge(vide, plein), plein);
+});

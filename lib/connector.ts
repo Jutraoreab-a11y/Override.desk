@@ -68,6 +68,16 @@ export function rotate(b: Backups | undefined, nw: Backup): Backups {
   if (cur && cur.gz !== nw.gz && (cur.at.slice(0, 10) !== nw.at.slice(0, 10) || cur.dev !== nw.dev || cur.n > nw.n)) return { cur: nw, hist: [cur, ...hist].slice(0, HIST_MAX) };
   return { cur: nw, hist };
 }
+/* v8.72 : un navigateur qui se connecte avec un bureau vide n'efface plus la copie des dossiers lue par Claude ; seuls les marchés et le diagnostic se mettent à jour */
+const has = (v: unknown): boolean => Array.isArray(v) ? v.length > 0 : !!v && typeof v === 'object' && Object.keys(v).length > 0;
+export function deskEmpty(s: Record<string, unknown>): boolean {
+  const bp = (s.bp || {}) as Record<string, unknown>, pf = (s.pf || {}) as Record<string, unknown>;
+  return !has(s.an) && !String(bp.nom || '').trim() && !has(bp.etudes) && !has(s.lbo) && !has(pf.lignes) && !has(pf.positions);
+}
+export function deskMerge(old: Record<string, unknown>, nw: Record<string, unknown>): Record<string, unknown> {
+  if (!deskEmpty(nw) || deskEmpty(old)) return nw;
+  return { ...old, ...(nw.cm ? { cm: nw.cm } : {}), ...(nw.diag ? { diag: nw.diag } : {}) };
+}
 export async function deskRoute(req: Req, res: Res): Promise<void> {
   const uid = await requireUser(req);
   const old = (check(await db().from('fomodesk_desk').select('state').eq('user_id', uid).limit(1)) as Array<{ state: Record<string, unknown> | null }>)[0]?.state || {}, B = old._b as Backups | undefined;
@@ -82,7 +92,7 @@ export async function deskRoute(req: Req, res: Res): Promise<void> {
     const gz = String(b.full.gz || ''), n = Number(b.full.n) || 0; if (!/^[A-Za-z0-9+/=]{20,}$/.test(gz)) throw new HttpError(400, 'Sauvegarde illisible'); if (gz.length > 3_000_000) throw new HttpError(413, 'Sauvegarde trop volumineuse');
     if (n > 0) nb = rotate(B, { at: new Date().toISOString(), dev: String(b.full.dev || '').slice(0, 40), n, gz });   /* un bureau vide n'écrase jamais une sauvegarde */
   }
-  const st = b.state && typeof b.state === 'object' ? b.state as Record<string, unknown> : old;
+  const st = b.state && typeof b.state === 'object' ? deskMerge(old, b.state as Record<string, unknown>) : old;
   check(await db().from('fomodesk_desk').upsert({ user_id: uid, state: { ...st, ...(nb ? { _b: nb } : {}) }, updated_at: new Date().toISOString() }));
   send(res, 200, { ok: true, bytes: raw.length, saved: nb?.cur?.at || null });
 }

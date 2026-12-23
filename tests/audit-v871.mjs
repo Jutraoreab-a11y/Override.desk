@@ -23,3 +23,7 @@ test('SMEDE : zones remplies et sourcées, prix contradictoires signalés, choix
     const z = document.getElementById('bpzones').innerText, a = bpCalc().Y.map(y => y.rev), aov = S.bp.aov, tam = S.bp.tamOv, box = !!document.getElementById('px71'); document.querySelector('[data-px71=use]').click(); const c = bpCalc().Y.map(y => y.rev);
     return { z, tam, aov, box, aov2: S.bp.aov, left: !!document.getElementById('px71'), d: Math.max(...a.map((v, i) => Math.abs(c[i] / v - 1))) }; });
   assert.match(r.z, /France\s+40,1/); assert.match(r.z, /3\s?681/); assert.equal(r.tam, 3681); assert.equal(r.aov, 68); assert.equal(r.box, true); assert.equal(r.aov2, 34.99); assert.equal(r.left, false); assert.ok(r.d < .01, 'CA inchangé ' + r.d); assert.deepEqual(p.errs, []); });
+test('Brent au changement d\'échéance : même variation dans la liste de droite que dans l\'en-tête', { timeout: 60000 }, async () => {
+  const p = await B.page({}); await B.wait(1200); await desk(p);
+  const r = await p.ev(() => { LIVE42.q = Object.assign({}, LIVE42.q, { brentS: { last: 88.56, prevC: 91.34 } }); CMB.d = { at: new Date().toISOString(), groups: [{ g: 'Énergie', items: [{ t: 'ICEEUR:BRN1!', l: 'Pétrole Brent', u: 'USD/baril', c: 88.56, ch: -5.69 }, { t: 'NYMEX:CL1!', l: 'Pétrole WTI', u: 'USD/baril', c: 81.43, ch: -3.45 }] }] }; return [cmTop4HTML(null), cmBoardInner()]; });
+  for (const h of r) { assert.match(h, /[-−]3,04/); assert.doesNotMatch(h, /5,69/); assert.match(h, /[-−]3,45/); } assert.deepEqual(p.errs, []); });
