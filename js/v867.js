@@ -1,14 +1,13 @@
 /* v8.67 — Business plan et étude de marché :
    1. E-commerce : plus aucun texte de prix mensuel ; panier moyen, marge unitaire, réachat et CAC seulement.
-   2. Historique réel 2025 de SMEDE (CA 28 800 € déclaré) comme socle ; prévisionnel 2026-2030 ; financements réels affichés.
+   2. Repères réels et financements affichés dans la synthèse. Aucun CA prérempli : seul un chiffre saisi par l'utilisateur sert de base (v8.75).
    3. Dossier des sources : colonne « Périmètre et fiabilité » (zone, catégorie, année, recoupement).
    4. Ordre de lecture : synthèse et repères réels, marché, demande, concurrence, offre et acquisition, projections, puis porteur et annexes.
    5. PDF A4 paysage, conteneurs déverrouillés, tableaux à largeur fixe, aucune coupure de ligne, carte ou graphique. */
 (()=>{
-/* ---------- 2. SMEDE : historique 2025 (une fois) ---------- */
+/* ---------- 2. SMEDE : justifications (une fois) ---------- */
 function smede67(b){if(!b||!/smede/i.test(b.name||'')||b.corr67)return false;
-  b.real=b.real||{};if(!(+b.real.rev>0)){b.real.y=2025;b.real.rev=28800;b.real.src=b.real.src||'CA 2025 déclaré par le porteur de projet, à justifier par les comptes ou l\'export de la boutique.';}
-  b.startY=(+b.real.y||2025)+1;b.fiche=b.fiche||{};b.fiche.stade='actif';
+  b.real=b.real||{};if(+b.real.rev>0&&+b.real.y>0)b.startY=+b.real.y+1;
   b.just=b.just||{};
   b.just.arpu='Panier moyen de 68 € par commande (prix du pack de la fiche), 1 achat par client et par an.';
   b.just.churn='25 % des clients rachètent dans l\'année ; 75 % des acheteurs uniques ne reviennent pas (Shopify, moyenne par cohorte).';
@@ -70,6 +69,6 @@ const st=document.createElement('style');st.id='print67';st.textContent=`@media 
 document.head.appendChild(st);
 window.addEventListener('beforeprint',()=>{try{order();reals();}catch(e){}});
 
-{const _r=renderAll;renderAll=function(){try{if(allBp(smede67)){save();setTimeout(()=>toast('SMEDE : historique 2025 (CA 28 800 € déclaré) intégré comme base du prévisionnel 2026-2030'),600);}}catch(e){console.error('v867',e);}
+{const _r=renderAll;renderAll=function(){try{if(allBp(smede67)){save();setTimeout(()=>toast('SMEDE : textes du panier et du réachat mis à jour'),600);}}catch(e){console.error('v867',e);}
   const r=_r.apply(this,arguments);try{if(ui.tab==='bp'){order();reals();if(window.hideEmpty66)hideEmpty66();}}catch(e){console.error('v867 rendu',e);}return r;};}
 })();
