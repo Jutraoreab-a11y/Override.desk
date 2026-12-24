@@ -143,12 +143,13 @@ if(typeof rsRun==='function'){const _rr=rsRun;rsRun=async function(mod,subject,i
         if(trigger!=='init')return null;}
       catch(e){JOB_N.ko++;if(!JOB_QUIET)toast('File des demandes indisponible : '+e.message);}}}
   return _rr.apply(this,arguments);};}
-async function jobsPoll(){if(!setSess())return;let r;try{r=await liveApi('/api/v1/jobs?status=done');}catch(e){return;}const J=(r.jobs||[]).filter(j=>j.module!=='chat');if(!J.length)return;   /* les réponses de l'assistant sont lues par js/assistant.js */const ids=[];
-  for(const j of J){if(!j.result||typeof j.result!=='object'){ids.push(j.id);continue;}JOBRES[j.module+'|'+j.subject]=j.result;ids.push(j.id);
+async function jobsPoll(){if(!setSess())return;let r;try{r=await liveApi('/api/v1/jobs?status=done');}catch(e){return;}const J=(r.jobs||[]).filter(j=>j.module!=='chat');if(!J.length)return;   /* les réponses de l'assistant sont lues par js/assistant.js */const ids=[];let ok=0;
+  for(const j of J){if(j.module==='bp'&&typeof bpOwn76==='function'){const w=bpOwn76(j.subject);if(w==='autre')continue;if(w==='perdu'){ids.push(j.id);continue;}}   /* v8.76 : un résultat ne va que dans l'étude qui l'a demandé */
+    if(!j.result||typeof j.result!=='object'){ids.push(j.id);continue;}JOBRES[j.module+'|'+j.subject]=j.result;ids.push(j.id);ok++;
     try{if(j.module==='bp')await rsMarket('job');else if(j.module==='lbo'){const d=(S.lbo.list||[]).find(x=>lboSec(x)===j.subject);if(d){const o=S.lbo.cur;S.lbo.cur=d.id;let q;try{q=rsLbo('job');}finally{S.lbo.cur=o;}await q;}}
       else if(j.module==='an'){const k=Object.keys(S.an.assets).find(x=>S.an.assets[x].t===j.subject);if(k){await rsAn('job',k);S.an.assets[k].fundAt=new Date().toISOString();save();}}
       else if(j.module==='cm'){jobCmSeries(j.result);const o=ui.cmA;ui.cmA=j.subject;let q;try{q=rsCm('job');}finally{ui.cmA=o;}await q;}}catch(e){console.error('job',e);}}
-  try{await liveApi('/api/v1/jobs',{method:'POST',body:{action:'ack',ids}});}catch(e){}toast(`${J.length} résultat(s) de Claude appliqué(s)`);}
+  if(!ids.length)return;try{await liveApi('/api/v1/jobs',{method:'POST',body:{action:'ack',ids}});}catch(e){}if(ok)toast(`${ok} résultat(s) de Claude appliqué(s)`);}
 setTimeout(jobsPoll,4000);setInterval(jobsPoll,60000);
 
 /* instantané du bureau pour Claude (lecture par fomo_desk), envoyé au plus toutes les 30 secondes après un changement */

@@ -45,9 +45,10 @@ export async function start({ api } = {}) {
     const P = { cmd, ev, errs, close: () => { ws.close(); return fetch(`http://127.0.0.1:${port}/json/close/${t.id}`).catch(() => {}); } }; pages.push(P); return P; }
   const stop = async () => { for (const p of pages) await p.close(); ch.kill(); await new Promise(r => ch.once('exit', r)); srv.closeAllConnections(); srv.close(); fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); };
   return { page, stop, wait }; }
-/* Bureau ouvert sans compte, puis dossier SMEDE construit par les règles du site */
+/* Bureau ouvert sans compte */
 export const desk = p => p.ev(() => { landShow = () => {}; landHide(); if (typeof bootHide === 'function') bootHide(); FLUX.booted = true; renderAll(); });
-export const smede = p => p.ev(() => { prjInit(); const D = clone(DEF.bp); Object.assign(D, { name: 'SMEDE', secLbl: 'Équipement de sports de combat', sector: SECT.sport ? 'sport' : 'saas' });
-  D.fiche = Object.assign({}, D.fiche, { bmType: 'ecom', revType: 'vente' });
+/* étude de test complète : les chiffres viennent du fichier, le site n'en ajoute aucun */
+const ETUDE = JSON.parse(fs.readFileSync(new URL('./fixtures/etude.json', import.meta.url), 'utf8'));
+export const smede = p => p.ev(E => { prjInit(); const D = Object.assign(clone(DEF.bp), E);
   const v = { id: 'v1', label: 'V1', date: new Date().toISOString(), data: D }; S.prj.bp = [{ id: 'p1', name: 'SMEDE', folder: '', created: today(), versions: [v], cur: 'v1' }];
-  ui.prj_bp = 'p1'; S.bp = clone(D); S.bpStarted = true; ui.tab = 'bp'; renderAll(); renderAll(); return S.bp.name; });
+  ui.prj_bp = 'p1'; S.bp = clone(D); S.bpStarted = true; ui.tab = 'bp'; renderAll(); renderAll(); return S.bp.name; }, ETUDE);

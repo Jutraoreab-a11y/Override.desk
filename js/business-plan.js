@@ -1,7 +1,7 @@
 /* ---- Étude de marché ---- */
 function seasW(){const m=S.bp.mkt,raw=(m.seas||[]).map(v=>Math.max(0,+v||0)),t=sum(raw);return raw.length===12&&t>0?raw.map(v=>v/t):Array(12).fill(1/12);}
 const bpEc=b=>{const f=(b&&b.fiche)||{};return !['abo','licence'].includes(f.revType)&&(f.revType==='vente'||['ecom','negoce','retail','market','indus'].includes(f.bmType));};
-const bpC0=b=>{const R=b.real||{},rv=+R.rev||0;if(!(rv>0))return 0;if(+R.clients>0)return +R.clients;const y=bpEc(b)?(+b.aov||+b.arpu*12)*(+b.freq||1):+b.arpu*12;return y>0?rv/y:0;};
+const bpC0=()=>0;   /* v8.76 : une étude part toujours de zéro client, aucune vente passée n'entre dans le calcul */
 function tamScore(tam){return clamp((Math.log10(Math.max(tam,1)/1e9)+0.7)*3.5,0,10);}
 function bpScope(){const G=geoAgg(S.bp.scope||'K:France'),B=geoAgg(S.bp.mkt.base||'K:France');return{G,B,fac:G.gdp/B.gdp,same:G.key===B.key};}
 function bpZone(){const G=geoAgg(S.bp.scope||'K:France');return{l:G.lab,s:G.share,src:"FMI, World Economic Outlook, PIB "+(G.yr||2026)+" en dollars courants (part du PIB mondial)"};}
@@ -191,7 +191,7 @@ function cashChart(M){
 function renderBP(){
   const b=S.bp,r=bpCalc(),E=ui.edit,H=r.H,Yr=r.Y,AL=bpAlerts(r);
   const ko=AL.filter(a=>a.l==='ko'),st=ko.length?['ko','Modèle non viable en l\'état']:AL.length?['am','Modèle cohérent sous réserves']:['ok','Modèle cohérent'];
-  const head=Yr.map(y=>b.real&&+b.real.y?String(+b.real.y+y.t):'A'+y.t),sectOpts=Object.fromEntries(Object.entries(SECT).map(([k,v])=>[k,v.l])),zoneOpts=Object.fromEntries(Object.entries(ZONE).map(([k,v])=>[k,v.l]));
+  const head=Yr.map(y=>'A'+y.t),sectOpts=Object.fromEntries(Object.entries(SECT).map(([k,v])=>[k,v.l])),zoneOpts=Object.fromEntries(Object.entries(ZONE).map(([k,v])=>[k,v.l]));
   const Hy=Yr[H-1],ty=Math.min(H,Math.max(1,+ui.ty||1)),MY=r.M.filter(x=>x.t===ty);
   const cmt=(k,auto)=>`<div class="cmt"><span class="lb">Commentaire</span><p class="note" style="margin:2px 0 4px">${auto}</p>${ui.edit||String(b.cmt&&b.cmt[k]||'').trim()?fld('bp.cmt.'+k,'a',{rows:2,al:'Commentaire'}):''}</div>`;
   const SEC={},sec=(n,t,body)=>{SEC[n]={t,body};return`@@S${n}@@`;};

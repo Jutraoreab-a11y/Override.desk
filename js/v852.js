@@ -49,11 +49,12 @@ function q52(){const b=S.bp,I=I52(),w=(I.niche||b.secLbl||'')+' '+(I.localite||(
 async function rsDoss52(trigger,opt){const b=S.bp;if(!b||D52.busy)return null;
   const pre=fromFiche();if(pre.length){b.doss52=b.doss52||{};b.doss52.fiche=pre;save();}
   if(ficheN()<2){if(trigger!=='init')toast('Renseigne le nom, le secteur et l\'activité du dossier : le reste en découle');return null;}
-  D52.busy=true;S.bpLoad52={at:Date.now(),pid:ui.prj_bp||null};save();renderAll();
+  const pid0=ui.prj_bp||null,nom0=b.name;D52.busy=true;S.bpLoad52={at:Date.now(),pid:pid0};save();renderAll();
   try{const r=await rsRun('bp',sub52(),async()=>{const urls=[];for(const q of [q52(),`${I52().niche||b.secLbl} marge brute moyenne secteur`,`coût d'acquisition client e-commerce ${I52().niche||b.secLbl}`]){try{(await rsSearch(q,2)).forEach(u=>{if(!urls.includes(u))urls.push(u);});}catch(e){}}
       if(!urls.length)throw new Error('aucune source trouvée');return rsRead(urls.slice(0,6),ins52(),SCH52);},{query:q52(),instr:ins52().slice(0,3990),schema:SCH52},trigger==='job'?'job':'recalc');
     if(!r){/* demande transmise à Claude (file) : l'écran d'attente reste affiché jusqu'au résultat ; sans file ni moteur, on rend la main */
       if(!(typeof jobsOn==='function'&&jobsOn())){S.bpLoad52=null;save();renderAll();}return null;}
+    if((ui.prj_bp||null)!==pid0){try{localStorage.setItem('fomo.d52res.'+(pid0||nom0),JSON.stringify({at:Date.now(),name:nom0,p:r.p}));}catch(e){}S.bpLoad52=null;save();toast(`Étude « ${nom0} » terminée : elle s'appliquera à son ouverture`);return r;}   /* v8.76 */
     apply52(r.p,r.how);return r;}
   catch(e){toast('Complétion du dossier : '+(e.message||e));S.bpLoad52=null;save();renderAll();return null;}
   finally{D52.busy=false;}}

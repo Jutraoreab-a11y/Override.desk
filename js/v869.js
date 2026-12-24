@@ -30,13 +30,12 @@ function mckCalc(r){const b=S.bp,k=r.mk||mkCalc(r),SF=typeof DAMO==='object'?DAM
     {l:'Régularité des ventes',w:10,s:seas===null?null:seas<=10?5:seas<=12.5?4:seas<=16?3:seas<=22?2:1,v:seas===null?'':`mois le plus fort : ${pct(seas)} de l'année`,r:'5 jusqu\'à 10 %, 4 jusqu\'à 12,5 %, 3 jusqu\'à 16 %, 2 jusqu\'à 22 %'}]);
   const lp=(k.proj||[])[(k.proj||[]).length-1],pdm=r.sam>0&&r.Y[r.H-1]?r.Y[r.H-1].rev/r.sam*100:lp?n(lp.sv):null;
   const gmS=r.s&&SECT[b.sector]?n(r.s.gm):null,dg=n(b.gm)>0&&gmS!==null?+b.gm-gmS:null,posSet=(b.comp||[]).filter(c=>String(c.n||'').trim()).length>=2&&n(b.py)>0?+b.py:null;
-  const ra=r.cac>0?n(r.ratio):null,real=+((b.real||{}).rev)>0?+b.real.rev:null,bf=(b.tamis||{}).conc>0?+b.tamis.conc:null;
+  const ra=r.cac>0?n(r.ratio):null,bf=(b.tamis||{}).conc>0?+b.tamis.conc:null;
   const pos=mckAxis([
-    {l:'Rentabilité par client (LTV / CAC)',w:30,s:mckBand(ra,[5,3,2,1]),v:ra===null?'':`${p1(ra)} ×`,r:'5 dès 5 ×, 4 dès 3 ×, 3 dès 2 ×, 2 dès 1 ×'},
+    {l:'Rentabilité par client (LTV / CAC)',w:35,s:mckBand(ra,[5,3,2,1]),v:ra===null?'':`${p1(ra)} ×`,r:'5 dès 5 ×, 4 dès 3 ×, 3 dès 2 ×, 2 dès 1 ×'},
     {l:'Marge brute face au secteur',w:20,s:mckBand(dg,[10,0,-10,-20]),v:dg===null?'':`${pct(+b.gm,0)} contre ${pct(gmS,0)}`,r:'5 dès +10 points, 4 à égalité, 3 dès −10, 2 dès −20'},
-    {l:'Différenciation',w:20,s:mckBand(posSet,[80,60,40,20]),v:posSet===null?'':`${nf(posSet,0)} / 100`,r:'position sur la carte concurrentielle, par paliers de 20'},
-    {l:'Part du marché accessible visée',w:15,s:mckBand(pdm,[10,5,1,.2]),v:pdm===null?'':`${pct(pdm,2)} du SAM en année ${r.H}`,r:'5 dès 10 %, 4 dès 5 %, 3 dès 1 %, 2 dès 0,2 %'},
-    {l:'Ventes déjà réalisées',w:15,s:mckBand(real,[1e6,2.5e5,5e4,1]),v:real===null?'':`${big(real)} en ${esc(String((b.real||{}).y||'N-1'))}`,r:'5 dès 1 M€, 4 dès 250 k€, 3 dès 50 k€, 2 dès la première vente'}]);
+    {l:'Différenciation',w:25,s:mckBand(posSet,[80,60,40,20]),v:posSet===null?'':`${nf(posSet,0)} / 100`,r:'position sur la carte concurrentielle, par paliers de 20'},
+    {l:'Part du marché accessible visée',w:20,s:mckBand(pdm,[10,5,1,.2]),v:pdm===null?'':`${pct(pdm,2)} du SAM en année ${r.H}`,r:'5 dès 10 %, 4 dès 5 %, 3 dès 1 %, 2 dès 0,2 %'}]);
   return{att,pos,v:mckVerdict(att,pos)};}
 function mckSVG(M){const W=560,H=372,L=70,T=14,cw=156,ch=102,X=v=>L+(v-1)/4*cw*3,Y=v=>T+(5-v)/4*ch*3,F={ok:'rgba(16,185,129,.20)',am:'rgba(217,119,6,.20)',ko:'rgba(220,38,38,.18)'};
   let s=`<svg class="sc mck" viewBox="0 0 ${W} ${H}" role="img" aria-label="Matrice McKinsey : attractivité du marché et position concurrentielle">`;

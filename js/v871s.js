@@ -17,22 +17,7 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
   else b.pxOk71=v+'/'+b.aov;
   if(window.EDIT71)EDIT71.act=Date.now();save();recalc();renderAll();toast(t.dataset.px71==='use'?`Panier moyen : ${nf(v,2)} €`:'Panier moyen conservé');});
 })();
-/* 3. SMEDE : zones, hypothèses et fiche complétées avec les sources déjà citées et les réponses de la fiche. Une case déjà remplie n'est jamais touchée. */
 (function(){
-const CMR='https://www.cognitivemarketresearch.com/regional-analysis/europe-boxing-equipment-market-report',FBI='https://www.fortunebusinessinsights.com/combat-sports-equipment-market-116097';
-const vide=v=>v===null||v===undefined||String(v).trim()==='';
-function fill71(b){if(!b||!/smede/i.test(b.name||'')||!b.corr65)return false;const I=b.ident||{},f2=!b.corr71i&&!!I.niche;if(b.corr71&&!f2)return false;const put=(o,k,v)=>{if(o&&vide(o[k])&&!vide(v))o[k]=v;};
-  if(!b.corr71){const Z=b.mktZones=Array.isArray(b.mktZones)?b.mktZones:[],has=z=>Z.some(x=>String(x.zone||'').toLowerCase()===z&&+x.tam>0),add=o=>{const i=Z.findIndex(x=>String(x.zone||'').toLowerCase()===o.zone.toLowerCase());if(i>=0)Z.splice(i,1);Z.push(o);};
-  if(!has('france'))add({zone:'France',tam:40.1,unit:'M',cur:'EUR',year:2025,cagr:5.7,hz:'',src:[{url:CMR,quote:'market size of USD 42.56 million in 2024'}],note:'Équipement de boxe seul ; 2025 calculé avec la croissance publiée, éditeur unique.'});
-  if(!has('europe'))add({zone:'Europe',tam:3681,unit:'M',cur:'EUR',year:2025,cagr:5.32,hz:'',src:[{url:FBI,quote:'Europe reached USD 4.13 billion in 2025.'}],note:'Tous sports de combat, périmètre plus large que la boxe.'});
-  const M=b.mkt=b.mkt||{},S0=M.sourcing=M.sourcing||[],fig='Écart entre éditeurs sur la taille du marché européen, 2025';
-  if(!S0.some(x=>x.fig===fig))S0.push({grp:'Étude de marché',fig,val:'0,61 à 4,13 Md USD selon le périmètre',src:'Fortune Business Insights (tous sports de combat) contre PMR (équipement de fitness-combat) : prendre le TAM comme un ordre de grandeur haut',url:'https://pmarketresearch.com/?p=2303416',nat:'Publié',st:'am',how:'claude',at:new Date().toISOString()});
-  b.corr71='2';}
-  if(f2){const J=b.just=b.just||{};if(/seul/i.test(I.equipe||''))put(J,'hc','Aucun salarié prévu : fondateur seul (fiche de renseignements). Toute embauche est à ajouter au plan.');
-  put(J,'bfr','0 jour côté clients : paiement comptant en ligne. 0 jour côté fournisseurs : hypothèse prudente, achat payé à la commande, à remplacer par les conditions réelles.');
-  b.fiche=b.fiche||{};put(b,'whatSell',I.niche);put(b.fiche,'forWho',I.age?`Les débutants en boxe de ${I.age}`:'');put(b,'edge',I.edge);
-  b.corr71i='1';}return true;}
-const _r=renderAll;renderAll=function(){try{let c=fill71(S.bp);((S.prj&&S.prj.bp)||[]).forEach(p=>(p.versions||[]).forEach(v=>{if(v.data&&fill71(v.data))c=true;}));if(c)save();}catch(e){console.error('v871s fill',e);}return _r.apply(this,arguments);};
 /* 4. lignes, colonnes et tuiles sans aucune donnée : masquées à la lecture, visibles en mode Override (sauf suivi du réalisé, à saisir) */
 const E=t=>/^(—|-|–|non renseigné|non publié|en attente de l'étude|)$/i.test(String(t||'').replace(/\s+/g,' ').trim());
 function hide71(){const P=document.getElementById('p-bp');if(!P||ui.edit)return;P.querySelectorAll('section.bps:not(#bp-s10):not(#bp-s0) table.tbl,#bpzones table').forEach(t=>{const B=t.tBodies[0];if(!B||!t.tHead||B.querySelector('input,textarea,select'))return;const R=[...B.rows].filter(r=>r.cells.length>1);

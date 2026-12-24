@@ -1,18 +1,10 @@
 /* v8.67 — Business plan et étude de marché :
    1. E-commerce : plus aucun texte de prix mensuel ; panier moyen, marge unitaire, réachat et CAC seulement.
-   2. Repères réels et financements affichés dans la synthèse. Aucun CA prérempli : seul un chiffre saisi par l'utilisateur sert de base (v8.75).
+   2. (retiré en v8.76 : aucune vente passée dans une étude).
    3. Dossier des sources : colonne « Périmètre et fiabilité » (zone, catégorie, année, recoupement).
-   4. Ordre de lecture : synthèse et repères réels, marché, demande, concurrence, offre et acquisition, projections, puis porteur et annexes.
+   4. Ordre de lecture : synthèse et décision, marché, demande, concurrence, offre et acquisition, projections, puis porteur et annexes.
    5. PDF A4 paysage, conteneurs déverrouillés, tableaux à largeur fixe, aucune coupure de ligne, carte ou graphique. */
 (()=>{
-/* ---------- 2. SMEDE : justifications (une fois) ---------- */
-function smede67(b){if(!b||!/smede/i.test(b.name||'')||b.corr67)return false;
-  b.real=b.real||{};if(+b.real.rev>0&&+b.real.y>0)b.startY=+b.real.y+1;
-  b.just=b.just||{};
-  b.just.arpu='Panier moyen de 68 € par commande (prix du pack de la fiche), 1 achat par client et par an.';
-  b.just.churn='25 % des clients rachètent dans l\'année ; 75 % des acheteurs uniques ne reviennent pas (Shopify, moyenne par cohorte).';
-  b.corr67=new Date().toISOString();return true;}
-function allBp(f){let ch=false;if(f(S.bp))ch=true;(S.prj&&S.prj.bp||[]).forEach(p=>(p.versions||[]).forEach(v=>{if(v.data){if(!v.data.name)v.data.name=p.name;if(f(v.data))ch=true;}}));return ch;}
 
 /* ---------- 3. périmètre et fiabilité de chaque source ---------- */
 function perim(x){const t=[x.fig,x.val,x.src,x.quote,x.title].join(' ');const z=/\bFrance|français|INSEE|\bFR\b/i.test(t)?'France':/Europe|\bUE\b|EU-27|européen/i.test(t)?'Europe (périmètre élargi)':/monde|mondial|global|world|worldwide/i.test(t)?'Monde (périmètre élargi)':'';
@@ -21,20 +13,11 @@ function perim(x){const t=[x.fig,x.val,x.src,x.quote,x.title].join(' ');const z=
   const f={ok:x.quote?'recoupé (extrait cité)':'publié, extrait non contrôlé',am:'estimation non recoupée',calc:'calculé à partir des sources',hyp:'hypothèse utilisateur',ko:'aucune source'}[x.st]||'à vérifier';
   return [z,c,y?'année '+y[0]:''].filter(Boolean).join(' · ')+(z||c||y?' — ':'')+f;}
 const _sr=srcRows;srcRows=function(){const rows=_sr.apply(this,arguments);rows.forEach(x=>{x.nat=perim(x);});
-  try{const b=S.bp,R=b.real||{};if(+R.rev>0&&!rows.some(x=>x.fig==='Chiffre d\'affaires réel')){rows.unshift({grp:'Historique réel',fig:'Chiffre d\'affaires réel',val:big(+R.rev)+' en '+(R.y||''),src:R.src||'Déclaré par le porteur de projet',st:'hyp',nat:'Entreprise, exercice '+(R.y||'')+' — déclaré, à justifier'});}}catch(e){}
   return rows;};
 const _sc=srcCard;srcCard=function(){return _sc.apply(this,arguments).replace(/<th>Nature<\/th>/g,'<th>Périmètre et fiabilité</th>').replace(/<th>Consultée le<\/th>/g,'<th>Consultée</th>');};
 
-/* ---------- 2. carte des repères réels dans la synthèse ---------- */
-function reals(){const P=document.getElementById('p-bp');if(!P)return;const c=P.querySelector('#real66'),s1=P.querySelector('#bp-s1 .grid');if(!c||!s1)return;
-  const b=S.bp,fin=[['Apports en capital',+b.equity],['Subventions',+b.grant],['Emprunts',+b.loan],['Levée prévue',+b.raise]].filter(f=>f[1]>0);
-  const h=c.querySelector('h2>span');if(h)h.innerHTML='Repères réels <span class="meta">historique N-1 et financements, socle du prévisionnel</span>';
-  if(!c.querySelector('.fin67')){const p=document.createElement('p');p.className='note fin67';p.innerHTML=fin.length?'Financements du projet : '+fin.map(f=>`${f[0]} ${big(f[1])}`).join(' · ')+'.':'Financements du projet : aucun apport, subvention ou emprunt saisi dans les paramètres de structure.';c.appendChild(p);}
-  const tag=c.querySelector('h2 .tag.ok');if(tag&&/déclaré/i.test((b.real||{}).src||''))tag.outerHTML='<span class="tag am">Déclaré, à justifier</span>';
-  if(c.parentElement!==s1)s1.insertBefore(c,s1.children[1]||null);}
-
 /* ---------- 4. ordre de lecture et titres ---------- */
-const TIT={1:'Synthèse et repères réels',2:'Marché, périmètres et saisonnalité',3:'Demande et personas',4:'Concurrence et positionnement',5:'Offre, prix et acquisition',6:'Stratégie commerciale et plan de lancement'};
+const TIT={1:'Synthèse et décision',2:'Marché, périmètres et saisonnalité',3:'Demande et personas',4:'Concurrence et positionnement',5:'Offre, prix et acquisition',6:'Stratégie commerciale et plan de lancement'};
 function order(){const P=document.getElementById('p-bp');if(!P)return;Object.entries(TIT).forEach(([k,t])=>{const h=P.querySelector(`#bp-s${k} .bph h2`);if(h)h.textContent=t;});
   const team=P.querySelector('#bp-s7'),annex=P.querySelector('#bp-s12');if(team&&annex&&!team.dataset.o67){const pt=team.previousElementSibling;const par=annex.parentElement;
     if(pt&&pt.classList.contains('bpart'))par.insertBefore(pt,annex);par.insertBefore(team,annex);team.dataset.o67=1;}
@@ -67,8 +50,8 @@ const st=document.createElement('style');st.id='print67';st.textContent=`@media 
   .src-t th:nth-child(1){width:17%!important}.src-t th:nth-child(2){width:11%!important}.src-t th:nth-child(3){width:19%!important}.src-t th:nth-child(4){width:23%!important}.src-t th:nth-child(5){width:7%!important}.src-t th:nth-child(6){width:15%!important}.src-t th:nth-child(7){width:8%!important}
   .src-b{columns:2}}`;
 document.head.appendChild(st);
-window.addEventListener('beforeprint',()=>{try{order();reals();}catch(e){}});
+window.addEventListener('beforeprint',()=>{try{order();}catch(e){}});
 
-{const _r=renderAll;renderAll=function(){try{if(allBp(smede67)){save();setTimeout(()=>toast('SMEDE : textes du panier et du réachat mis à jour'),600);}}catch(e){console.error('v867',e);}
-  const r=_r.apply(this,arguments);try{if(ui.tab==='bp'){order();reals();if(window.hideEmpty66)hideEmpty66();}}catch(e){console.error('v867 rendu',e);}return r;};}
+{const _r=renderAll;renderAll=function(){
+  const r=_r.apply(this,arguments);try{if(ui.tab==='bp'){order();if(window.hideEmpty66)hideEmpty66();}}catch(e){console.error('v867 rendu',e);}return r;};}
 })();

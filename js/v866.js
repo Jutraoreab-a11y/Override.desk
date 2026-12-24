@@ -1,22 +1,20 @@
 /* v8.66 — Étude de marché et export PDF :
    1. Mode e-commerce / vente de produits : panier moyen (AOV), achats par an et taux de réachat annuel remplacent prix mensuel et churn mensuel.
-   2. Historique réel N-1 (CA, clients) servant de base au prévisionnel ; stade « En activité / premiers clients ».
+   2. (retiré en v8.76 : une étude sert à décider d'un lancement, elle ne contient aucune vente passée).
    3. Saisonnalité : profil sport / e-commerce proposé comme hypothèse (jamais « Sourcé ») au lieu du 8,33 % plat.
    4. Statuts des sources : Sourcé, Hypothèse utilisateur, Non sourcé.
    5. Masquage des lignes et champs vides ou à zéro, à l'écran (hors édition) et dans le PDF.
    6. Gabarit PDF sombre : A4, marges 15 mm, pagination « Page X / Y », aucun bloc coupé, titres jamais isolés. */
 (()=>{
-if(typeof STAGES==='object'&&!STAGES.actif)STAGES.actif='En activité / premiers clients';
 const mFromY=a=>(1-Math.pow(1-clamp(a,0,99.9)/100,1/12))*100;
 
 /* ---------- 1. synchronisation du mode e-commerce ---------- */
 function sync(b){if(!b||typeof b!=='object')return false;let ch=false;
-  if(!b.real||typeof b.real!=='object'){b.real={y:null,rev:null,clients:null,src:''};ch=true;}
-  if(+b.real.rev>0&&b.fiche&&!['traction','crois','actif'].includes(b.fiche.stade)){b.fiche.stade='actif';ch=true;}
   if(!bpEc(b))return ch;
-  if(!(+b.aov>0)){b.aov=+b.priceRec>0?+b.priceRec:Math.round((+b.arpu||0)*12*100)/100;ch=true;}
+  if(!(+b.aov>0)){const v=+b.priceRec>0?+b.priceRec:Math.round((+b.arpu||0)*12*100)/100;if(v>0){b.aov=v;ch=true;}}
+  if(!(+b.aov>0))return ch;   /* v8.76 : rien n'est posé tant que l'étude n'a pas trouvé de prix */
   if(!(+b.freq>0)){b.freq=1;ch=true;}
-  if(b.rebuy==null||b.rebuy===''){b.rebuy=+b.churnY>0?Math.round((100-b.churnY)*10)/10:25;ch=true;}
+  if(b.rebuy==null||b.rebuy===''){const ch0=+b.churn>0?(b.churnUnit==='m'?100*(1-Math.pow(1-b.churn/100,12)):+b.churn):0,cy0=+b.churnY>0?+b.churnY:ch0,F=cy0>0;b.rebuy=F?Math.round((100-cy0)*10)/10:25;b.just=b.just||{};if(!F&&!String(b.just.churn||'').trim())b.just.churn='Hypothèse par défaut : 25 % des clients rachètent dans l\'année, à remplacer par un chiffre de l\'étude.';ch=true;}
   const arpu=+(b.aov*b.freq/12).toFixed(4),cy=clamp(100-(+b.rebuy||0),0.1,100),cm=+mFromY(cy).toFixed(4);
   if(+b.arpu!==arpu||+b.churnY!==cy||+b.churn!==cm||b.churnUnit!=='m'){b.arpu=arpu;b.churnY=cy;b.churn=cm;b.churnUnit='m';ch=true;}
   return ch;}
@@ -33,30 +31,10 @@ const _c=bpCalc;bpCalc=function(){const r=_c.apply(this,arguments);try{const b=S
 /* ---------- 3. saisonnalité sport / e-commerce (hypothèse) ---------- */
 const SEAS_SPORT=[9,8,8,7.5,7,6.5,5,5.5,11,10,10.5,12];
 const SEAS_TXT='Hypothèse : profil saisonnier sport / e-commerce (rentrée sept.-oct., fêtes nov.-déc., creux juil.-août), à remplacer par une courbe sourcée.';
-function seas(b){const m=b&&b.mkt;if(!m)return false;const s=(m.seas||[]).map(Number),flat=s.length!==12||s.every(v=>Math.abs(v-s[0])<0.01);
+function seas(b){const m=b&&b.mkt;if(!m||!(b.doss52&&b.doss52.at))return false;const s=(m.seas||[]).map(Number),flat=s.length!==12||s.every(v=>Math.abs(v-s[0])<0.01);
   const sport=b.sector==='sport'||/boxe|mma|combat|sport/i.test([b.secLbl,(b.fiche||{}).niche,b.name].join(' '));
   if(flat&&sport&&!/^Hypothèse : profil saisonnier/.test(m.srcSeas||'')&&(!m.srcSeas||/^Répartition uniforme/i.test(m.srcSeas))){m.seas=SEAS_SPORT.slice();m.srcSeas=SEAS_TXT;m.seasApply='true';return true;}
   return false;}
-
-/* ---------- données sectorielles SMEDE (une fois) ---------- */
-const SRC66=[
- {grp:'Réglementation',fig:'Cadre des équipements de protection individuelle',val:'Règlement (UE) 2016/425',url:'https://osha.europa.eu/en/legislation/directive/regulation-eu-2016425-personal-protective-equipment',src:'EU-OSHA : texte du règlement relatif aux EPI',nat:'Publié',st:'ok'},
- {grp:'Réglementation',fig:'Norme des protections de mains et de pieds (arts martiaux, boxe)',val:'EN 13277-7:2009',url:'https://knowledge.bsigroup.com/products/protective-equipment-for-martial-arts-additional-requirements-and-test-methods-for-hand-and-foot-protectors',src:'BSI : exigences et méthodes d\'essai des protections de mains et de pieds pour les arts martiaux',nat:'Publié',st:'ok'},
- {grp:'Réglementation',fig:'Catégorie EPI des gants de boxe',val:'Catégorie I ou II selon la protection revendiquée',url:'https://www.victorisavocat.com/en/blog/combat-sports-ppe-category-i-or-ii',src:'Blog juridique spécialisé, à confirmer auprès d\'un organisme notifié',nat:'Publié',st:'am'},
- {grp:'Concurrence',fig:'Prix Leone 1947, gant IDOL',val:'dès 44,99 €',url:'https://ledenicheur.fr/s/gants-de-boxe-leone/',src:'Comparateur Le Dénicheur, prix relevé le 15/12/2026',nat:'Publié',st:'am'}];
-const PX={'metal boxe':['19,50 €','https://www.decathlon.fr/vc/gants-de-boxe-metal-boxe'],'everlast':['49,99 € (kit gants + bandes)','https://www.decathlon.fr/tous-les-sports/boxes/marques-de-boxe'],'leone':['dès 44,99 €','https://ledenicheur.fr/s/gants-de-boxe-leone/'],'venum':['32,95 € à 62,88 €','https://www.zalando.fr/equipement-de-sport/venum'],'rdx':['42,99 €','https://www.rdxsports.fr/'],'decathlon':['19,99 €','https://www.decathlon.fr/tous-les-sports/fitness-cardio-training/gants-de-boxe']};
-const REGL66='Équipements de protection individuelle : règlement (UE) 2016/425 ; gants et protections de mains évalués selon la norme EN 13277-7:2009, catégorie I ou II selon la protection revendiquée ; marquage CE obligatoire avant la mise en vente.';
-function smedeRegl(b){if(!b||!/smede/i.test(b.name||''))return false;b.sectorQ=b.sectorQ||{};if(String(b.sectorQ.regl||'').trim())return false;b.sectorQ.regl=REGL66;return true;}
-function smede(b){if(!b||!/smede/i.test(b.name||'')||b.corr66)return false;
-  b.fiche=b.fiche||{};b.fiche.bmType='ecom';b.fiche.revType='vente';
-  if(!(+b.aov>0))b.aov=68;b.freq=+b.freq>0?b.freq:1;if(b.rebuy==null||b.rebuy==='')b.rebuy=25;
-  b.pestel=b.pestel||{};const L=String(b.pestel.l||'');
-  if(!/13277/.test(L))b.pestel.l=(L?L.replace(/\s*$/,'')+'\n':'')+'Équipements de protection individuelle : règlement (UE) 2016/425 ; gants et protections de mains évalués selon la norme EN 13277-7:2009, catégorie I ou II selon la protection revendiquée ; marquage CE obligatoire avant la mise en vente.';
-  (b.comp||[]).forEach(c=>{const k=Object.keys(PX).find(k=>String(c.n||'').toLowerCase().includes(k));if(k){if(!String(c.prix||'').trim())c.prix=PX[k][0];if(!String(c.url||'').trim())c.url=PX[k][1];}});
-  const M=b.mkt=b.mkt||{},at=new Date().toISOString();M.sourcing=(M.sourcing||[]).filter(x=>!SRC66.some(s=>s.fig===x.fig)).concat(SRC66.map(s=>({...s,at,how:'claude'})));
-  b.just=b.just||{};b.just.arpu='Panier moyen de 68 € (prix du pack de la fiche), 1 achat par client et par an ; le modèle convertit en 5,67 € par mois pour le calcul mensuel.';
-  b.just.churn='25 % des clients rachètent dans l\'année (75 % de non-réachat par cohorte pour les achats uniques, Shopify).';
-  b.corr66=at;return true;}
 
 function allBp(f){let ch=false;if(f(S.bp))ch=true;(S.prj&&S.prj.bp||[]).forEach(p=>(p.versions||[]).forEach(v=>{if(v.data){if(!v.data.name)v.data.name=p.name;if(f(v.data))ch=true;}}));return ch;}
 
@@ -74,16 +52,6 @@ const _sc=srcCard;srcCard=function(){const h=_sc.apply(this,arguments);try{const
   return h.replace(/<div class="src-k">[\s\S]*?<\/div>/,`<div class="src-k"><span class="tag ok">${n(['ok','calc','am'])} sourcée(s)</span><span class="tag am">${n(['hyp'])} hypothèse(s) utilisateur</span><span class="tag ko">${n(['ko'])} non sourcée(s)</span></div>`)
     .replace(/<p class="note">Vérifié :[\s\S]*?<\/p>/,'<p class="note">Sourcé : chiffre publié ou calculé à partir de sources citées (lien et extrait). Hypothèse utilisateur : valeur posée par l\'analyste, à valider. Non sourcé : aucune source ; valeur par défaut à remplacer.</p>');}catch(e){return h;}};
 
-/* ---------- 2. carte « Historique réel » dans le prévisionnel ---------- */
-function realCard(){const P=document.getElementById('p-bp');if(!P||P.querySelector('#real66'))return;
-  const sec=[...P.querySelectorAll('section.bps')].find(s=>/Prévisionnel financier/i.test((s.querySelector('h2')||{}).textContent||''));if(!sec)return;const g=sec.querySelector('.grid');if(!g)return;
-  const b=S.bp,R=b.real||{},r=bpCalc(),has=+R.rev>0,y0=+R.y||new Date().getFullYear()-1,Y1=r.Y[0],gr=has?(Y1.rev/R.rev-1)*100:NaN;
-  const d=document.createElement('div');d.className='card s12';d.id='real66';
-  d.innerHTML=`<h2><span>Historique réel (N-1) <span class="meta">base du prévisionnel</span></span>${has?`<span class="tag ok">${esc(STAGES.actif)}</span>`:'<span class="tag am">À compléter si l\'activité a démarré</span>'}</h2>
-    <div class="fields"><label class="fld"><span class="lb">Exercice réel</span>${fld('bp.real.y','n',{raw:1,empty:'à saisir'})}</label><label class="fld"><span class="lb">Chiffre d'affaires réel (€)</span>${fld('bp.real.rev','nn',{empty:'à saisir'})}</label><label class="fld"><span class="lb">Clients réels</span>${fld('bp.real.clients','nn',{empty:'calculé : CA ÷ panier annuel'})}</label><label class="fld"><span class="lb">Source (comptes, Shopify, Stripe…)</span>${fld('bp.real.src','t',{empty:'à préciser'})}</label></div>
-    ${has?`<p class="note">Base réelle ${y0} : CA ${big(+R.rev)}, ${nf(r.Y[0]&&bpC0(b)||0,0)} clients de départ. Prévisionnel ${y0+1} à ${y0+r.H} : CA ${y0+1} de ${big(Y1.rev)} (${isFinite(gr)?(gr>=0?'+':'')+pct(gr,0):'—'} par rapport au réel).</p>`:'<p class="note">Sans historique réel, le prévisionnel démarre à zéro client (projet au stade idée ou lancement).</p>'}`;
-  g.insertBefore(d,g.firstChild);}
-
 /* ---------- 5. masquage des champs vides ---------- */
 const EMPTY=/^(—|-|–|0|0[,.]0+|0\s*(%|€|k€|M€|j|mois|répondants?|clients?)|0[,.]0+\s*%|à renseigner.*|à saisir|à préciser|non renseigné.*|aucune?|n\/a|none|null|undefined)$/i;
 const isE=t=>{t=String(t||'').replace(/\s+/g,' ').trim();return !t||EMPTY.test(t);};
@@ -93,7 +61,7 @@ function hideEmpty(root){root=root||document.getElementById('p-bp');if(!root)ret
   root.querySelectorAll('.tw').forEach(w=>{const rs=[...w.querySelectorAll('tbody tr')];if(rs.length&&rs.every(r=>r.classList.contains('e66')))w.classList.add('e66');});
   root.querySelectorAll('.pv').forEach(pv=>{if(isE(pv.innerText)){const h=pv.closest('.fld,label,.stat,.mini,td')||pv;if(h.tagName!=='TD')h.classList.add('e66');}});
   root.querySelectorAll('p').forEach(p=>{if(!p.closest('.note')&&!p.classList.contains('note')&&isE(p.innerText)){const h=p.parentElement;if(h&&h.querySelector(':scope>.lb')&&h.children.length<=2)h.classList.add('e66');else p.classList.add('e66');}});
-  root.querySelectorAll('.card').forEach(c=>{if(c.id==='real66'||c.closest('#bp-sourcing'))return;
+  root.querySelectorAll('.card').forEach(c=>{if(c.id==='att76'||c.closest('#bp-sourcing'))return;
     const kids=[...c.children].filter(ch=>ch.tagName!=='H2'&&!ch.classList.contains('note')&&!ch.classList.contains('e66'));
     if(kids.some(ch=>ch.querySelector('svg:not(.ic):not(button svg),canvas,img')&&live(ch)))return;
     const txt=kids.map(ch=>{const k=ch.cloneNode(true);k.querySelectorAll('.e66,button,.meta,h3,.h3,.lb,th,.u,.tag').forEach(x=>x.remove());return k.textContent;}).join(' ')
@@ -146,8 +114,7 @@ window.addEventListener('beforeprint',()=>{try{printCss();hideEmpty();prep();}ca
 window.addEventListener('afterprint',()=>{try{hideEmpty();}catch(e){}});
 
 /* ---------- branchements ---------- */
-{const _r=renderAll;renderAll=function(){try{const a=allBp(sync),c=allBp(smede),d=allBp(seas)|allBp(smedeRegl);if(c)allBp(sync);regMode();if(a||c||d)save();
-    if(c)setTimeout(()=>toast('SMEDE : mode e-commerce (panier, réachat), réglementation EPI et prix concurrents ajoutés'),500);}catch(e){console.error('v866',e);}
-  const r=_r.apply(this,arguments);try{if(ui.tab==='bp'){realCard();hideEmpty();printCss();}}catch(e){console.error('v866 rendu',e);}return r;};}
+{const _r=renderAll;renderAll=function(){try{const a=allBp(sync),d=allBp(seas);regMode();if(a||d)save();}catch(e){console.error('v866',e);}
+  const r=_r.apply(this,arguments);try{if(ui.tab==='bp'){hideEmpty();printCss();}}catch(e){console.error('v866 rendu',e);}return r;};}
 window.hideEmpty66=hideEmpty;
 })();

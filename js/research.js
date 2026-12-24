@@ -69,7 +69,7 @@ async function rsMarket(trigger){const b=S.bp,Z={fr:'France',eu:'Europe',world:'
   if(toM(p.tam)){b.tamOv=toM(p.tam);b.tamAI=true;}if(p.cagr_pct!==null&&p.cagr_pct!==undefined&&isFinite(+p.cagr_pct)){b.cagrOv=+(+p.cagr_pct).toFixed(2);b.cagrAI=true;}
   (p.hist||[]).forEach(h=>{const q=+h.volume;if(!isFinite(+h.year)||!(q>0))return;const e=M.hist.find(x=>x.y===+h.year);if(e&&!(e.q>0))e.q=q;});if(p.unit_volume&&!M.unitQ)M.unitQ=String(p.unit_volume);
   if(p.market_label&&!M.label)M.label=String(p.market_label);
-  if(Array.isArray(p.seas)&&p.seas.length===12&&p.seas.every(v=>isFinite(+v))&&Math.abs(p.seas.reduce((a,v)=>a+ +v,0)-100)<3&&!(M.seas||[]).some(v=>+v>0)){M.seas=p.seas.map(v=>+(+v).toFixed(2));M.srcSeas=String(p.seas_source||'');}
+  if(Array.isArray(p.seas)&&p.seas.length===12&&p.seas.every(v=>isFinite(+v))&&Math.abs(p.seas.reduce((a,v)=>a+ +v,0)-100)<3&&(!(M.seas||[]).some(v=>+v>0)||/^(Répartition uniforme|Hypothèse : profil)/.test(M.srcSeas||''))){M.seas=p.seas.map(v=>+(+v).toFixed(2));M.srcSeas=String(p.seas_source||'');}
   if(Array.isArray(p.regions)&&p.regions.length&&!(M.regions||[]).some(x=>x&&x.n)){M.regions=p.regions.filter(x=>x&&x.n&&isFinite(+x.sh)).map(x=>({n:String(x.n),sh:+x.sh}));M.srcGeo=String(p.geo_source||M.srcGeo||'');}
   if(Array.isArray(p.intl)&&p.intl.length&&!(M.intl||[]).some(x=>x&&x.n))M.intl=p.intl.filter(x=>x&&x.n).map(x=>({n:String(x.n),v:toM(x.v)||0,ph:String(x.ph||''),note:String(x.note||'')}));
   if(Array.isArray(p.cities)&&p.cities.length&&!(M.cities||[]).some(x=>x&&x.n))M.cities=p.cities.filter(x=>x&&x.n).map(x=>({n:String(x.n),reg:String(x.reg||''),c:isFinite(+x.c)&&x.c!==null?+x.c:0}));
