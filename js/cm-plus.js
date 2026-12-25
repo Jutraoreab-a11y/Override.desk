@@ -10,7 +10,7 @@ if(!document.getElementById('fd-plus-css')){const st=document.createElement('sty
 .lwleg{position:absolute;top:6px;left:8px;z-index:3;pointer-events:none;display:none;flex-wrap:wrap;gap:4px 12px;max-width:calc(100% - 90px);
   padding:5px 9px;border-radius:6px;background:rgba(9,9,11,.82);border:1px solid #27272A;font:12px/1.35 var(--mono,ui-monospace,monospace);color:#D4D4D8}
 .lwleg b{color:#FAFAFA;font-weight:600;margin-right:4px}.lwleg span{white-space:nowrap}.lwleg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:0}
-.lwhint{position:absolute;right:92px;bottom:30px;z-index:3;pointer-events:none;font-size:11px;color:#52525B}
+.lwhint{position:absolute;right:92px;bottom:30px;z-index:3;pointer-events:none;font-size:11px;color:#8A8A93}
 table.srcg,table.srcg tbody{display:block;width:100%}
 table.srcg tbody{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:0 20px}
 table.srcg tr{display:block;border-bottom:1px solid var(--line,#27272A);padding:10px 0}
@@ -78,7 +78,7 @@ function cmSigPie(R,a){try{const key=a==='gold'?'sigGold':a==='silver'?'sigSilve
       else{const p=(r,t)=>`${(cx+r*Math.cos(t)).toFixed(2)} ${(cy+r*Math.sin(t)).toFixed(2)}`;
         svg+=`<path d="M ${p(R0,a0)} A ${R0} ${R0} 0 ${lg} 1 ${p(R0,a1)} L ${p(R1,a1)} A ${R1} ${R1} 0 ${lg} 0 ${p(R1,a0)} Z" fill="${C[k]}" stroke="#111113" stroke-width="1.5"/>`;}
       a0=a1;}
-    svg+=`<text x="70" y="66" text-anchor="middle" fill="#FAFAFA" font-size="20" font-weight="700">${tot}</text><text x="70" y="84" text-anchor="middle" fill="#71717A" font-size="10.5">séances</text>`;}
+    svg+=`<text x="70" y="66" text-anchor="middle" fill="#FAFAFA" font-size="20" font-weight="700">${tot}</text><text x="70" y="84" text-anchor="middle" fill="#A1A1AA" font-size="10.5">séances</text>`;}
   const top=Object.entries(lab).sort((x,y)=>y[1]-x[1]).slice(0,4);
   return`<div class="card s4"><h2>Répartition des signaux <span class="meta">${name} · 60 dernières séances</span></h2>
     ${tot?`<div class="sigpie"><svg viewBox="0 0 140 140" width="140" height="140" role="img" aria-label="Répartition des signaux ${name}">${svg}</svg>

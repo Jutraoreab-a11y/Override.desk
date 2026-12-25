@@ -42,7 +42,7 @@ if(!document.getElementById('fd-chat-css')){const st=document.createElement('sty
 #fdChat textarea:focus{outline:none;border-color:#52525B}
 #fdChat form button{border:0;border-radius:8px;padding:0 14px;background:#FAFAFA;color:#09090B;font-weight:700;cursor:pointer}
 #fdChat form button:disabled{opacity:.5;cursor:default}
-.fdhint{font-size:12px;color:#71717A;padding:0 14px 8px}
+.fdhint{font-size:12px;color:#A1A1AA;padding:0 14px 8px}
 @media print{#fdChatBtn,#fdChat{display:none!important}}`;document.head.appendChild(st);}
 
 /* --- DOM --- */

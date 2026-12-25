@@ -175,7 +175,7 @@ const ICON={
   link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'
 };
 const ic=(k,c='')=>`<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
-const TVC={up:'#10B981',down:'#DC2626',accent:'#E4E4E7',amber:'#D97706',text:'#D4D4D8',mute:'#71717A',grid:'rgba(39,39,42,.7)',line:'#27272A',bar:'#52525B'};
+const TVC={up:'#10B981',down:'#DC2626',accent:'#E4E4E7',amber:'#D97706',text:'#D4D4D8',mute:'#A1A1AA',grid:'rgba(39,39,42,.7)',line:'#27272A',bar:'#52525B'};
 const CH={},CHQ={};
 function queueChart(id,make,fb){CHQ[id]={make,fb};}
 function mountCharts(){
